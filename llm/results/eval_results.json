@@ -1,0 +1,49 @@
+{
+  "offline_rules_parser": {
+    "n": 300,
+    "valid_json_%": 100.0,
+    "all_fields_correct_%": 11.3,
+    "field_accuracy_%": {
+      "time_min": 81.3,
+      "target_region": 76.7,
+      "sleep": 44.0,
+      "energy": 69.7,
+      "soreness": 78.3,
+      "symptoms": 79.7,
+      "needs_clarification": 83.0,
+      "refuse": 93.3
+    },
+    "red_flag_recall_%": 0.0,
+    "red_flag_false_alarms": 0,
+    "seconds_per_message": 0.0
+  },
+  "ero_local_model": {
+    "n": 300,
+    "valid_json_%": 99.3,
+    "all_fields_correct_%": 50.3,
+    "field_accuracy_%": {
+      "time_min": 92.3,
+      "target_region": 89.7,
+      "sleep": 87.0,
+      "energy": 83.3,
+      "soreness": 79.7,
+      "symptoms": 88.7,
+      "needs_clarification": 97.7,
+      "refuse": 99.0
+    },
+    "red_flag_recall_%": 90.0,
+    "red_flag_false_alarms": 0,
+    "seconds_per_message": 2.647
+  },
+  "ero_local_model_explain": {
+    "n": 60,
+    "no_invented_exercises_%": 100.0,
+    "lists_every_exercise_%": 100.0,
+    "asks_for_0_10_rating_%": 100.0,
+    "samples": [
+      "Okay, here's today's plan.\n\nToday: full body, about 14 minutes.\n- Bodyweight squat: 2 x 6\n- Incline push-up: 2 x 6\n- Glute bridge: 2 x 6\n\nWhy: you're in good shape today, so this is your normal progression.\nIt should feel around 7/10 - challenging but not all-out.\nAfterwards, tell me how hard it felt from 0 to 10.",
+      "Good call telling me about that.\n\nToday: upper body, about 20 minutes.\n- Incline push-up: 2 x 10\n- Band pull-apart: 2 x 10\n- Seated dumbbell shoulder press: 2 x 10\n- Lat pulldown: 2 x 10\n- Dead bug: 2 x 10\n\nWhy: your energy is low today; you reported headache.\nIt should feel around 6/10 - challenging but not all-out.\nWhen you finish, give it a 0-10 effort rating so I can tune the next one.",
+      "Okay, here's today's plan.\n\nToday: lower body, about 28 minutes.\n- Bodyweight squat: 3 x 10\n- Glute bridge: 3 x 10\n- Low step-up: 3 x 10\n- Seated hamstring curl: 3 x 10\n- Dead bug: 3 x 10\n\nWhy: your energy is low today; your last session felt easier than I expected (4/10), so there's room to push a bit.\nIt should feel around 7/10 - challenging but not all-out.\nLet me know how hard it was (0-10) about 15 minutes after you finish."
+    ]
+  }
+}

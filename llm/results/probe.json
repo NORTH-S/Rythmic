@@ -1,0 +1,33 @@
+{
+  "tags": [
+    "ero-coach:latest"
+  ],
+  "parse": "{\"time_min\":30,\"target_region\":\"lower\",\"sleep\":2,\"energy\":3,\"soreness\":2,\"symptoms\":[],\"needs_clarification\":false,\"refuse\":false}",
+  "parse_seconds": 3.48,
+  "chat": "RPE means rating of perceived exertion: how hard the whole session felt, from 0 (resting) to 10 (the hardest you could possibly do). Your ratings are how I learn what suits you, so honest numbers help most.",
+  "chat_seconds": 3.21,
+  "ps": {
+    "models": [
+      {
+        "name": "ero-coach:latest",
+        "model": "ero-coach:latest",
+        "size": 1829911919,
+        "digest": "e16b0973697cd48fa4e8bb503416e73821745d5c05b5bb2c75d49f92f11e84cd",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "1.5B",
+          "quantization_level": "Q8_0"
+        },
+        "expires_at": "2026-11-30T13:33:51.7739006Z",
+        "size_vram": 1829911919,
+        "context_length": 4096,
+        "runner": "llamacpp"
+      }
+    ]
+  }
+}

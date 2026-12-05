@@ -1,0 +1,208 @@
+{
+  "n_users": 300,
+  "n_sessions": 24,
+  "folds": 5,
+  "learning_curve": {
+    "rules": [
+      1.027,
+      1.171,
+      1.091,
+      1.06,
+      1.083,
+      1.0,
+      0.973,
+      1.034,
+      1.032,
+      1.059,
+      1.055,
+      1.09,
+      1.093,
+      1.014,
+      1.093,
+      1.17,
+      1.147,
+      1.094,
+      1.234,
+      1.194,
+      1.086,
+      1.21,
+      1.121,
+      1.102
+    ],
+    "recent_avg": [
+      1.185,
+      1.327,
+      1.14,
+      1.14,
+      1.063,
+      1.173,
+      1.159,
+      1.022,
+      1.163,
+      1.131,
+      1.144,
+      1.033,
+      1.077,
+      1.11,
+      1.127,
+      1.159,
+      1.046,
+      1.082,
+      1.144,
+      1.063,
+      1.103,
+      1.13,
+      1.148,
+      1.052
+    ],
+    "shared": [
+      0.881,
+      0.916,
+      0.858,
+      0.827,
+      0.806,
+      0.791,
+      0.747,
+      0.738,
+      0.782,
+      0.81,
+      0.779,
+      0.786,
+      0.791,
+      0.769,
+      0.788,
+      0.829,
+      0.822,
+      0.786,
+      0.869,
+      0.781,
+      0.76,
+      0.802,
+      0.808,
+      0.788
+    ],
+    "personal": [
+      0.881,
+      0.838,
+      0.708,
+      0.667,
+      0.641,
+      0.631,
+      0.58,
+      0.555,
+      0.632,
+      0.665,
+      0.656,
+      0.587,
+      0.613,
+      0.611,
+      0.627,
+      0.618,
+      0.634,
+      0.611,
+      0.603,
+      0.601,
+      0.561,
+      0.568,
+      0.584,
+      0.613
+    ]
+  },
+  "mae_sessions_7_24": {
+    "rules": 1.1,
+    "recent_avg": 1.105,
+    "shared": 0.791,
+    "personal": 0.607
+  },
+  "mae_first_3": {
+    "rules": 1.096,
+    "recent_avg": 1.217,
+    "shared": 0.885,
+    "personal": 0.809
+  },
+  "per_group_mae_7_24": {
+    "rules": {
+      "regular": 1.129,
+      "pcos": 1.115,
+      "meno": 1.056
+    },
+    "recent_avg": {
+      "regular": 1.109,
+      "pcos": 1.031,
+      "meno": 1.176
+    },
+    "shared": {
+      "regular": 0.784,
+      "pcos": 0.771,
+      "meno": 0.817
+    },
+    "personal": {
+      "regular": 0.62,
+      "pcos": 0.603,
+      "meno": 0.597
+    }
+  },
+  "personal_80pct_interval_coverage": 0.934,
+  "shared_model_coefficients_per_unit": {
+    "intensity": 8.168,
+    "hard_sets": 0.107,
+    "duration_h": 1.408,
+    "complexity": 0.349,
+    "sleep_deficit": 0.345,
+    "low_energy": 0.214,
+    "soreness": 0.218,
+    "n_symptoms": 0.454,
+    "days_since": 0.367,
+    "acute_load": 0.645,
+    "experience": -0.347,
+    "is_lower": -0.212,
+    "is_upper": 0.108
+  },
+  "cycle_ablation_opted_in": {
+    "n_users": 177,
+    "personal": 0.613,
+    "personal_cycle": 0.62,
+    "with_simulated_cycle_effect": {
+      "n_users": 32,
+      "personal": 0.655,
+      "personal_cycle": 0.647
+    },
+    "without_simulated_cycle_effect": {
+      "n_users": 145,
+      "personal": 0.604,
+      "personal_cycle": 0.614
+    }
+  },
+  "closed_loop": {
+    "rules": {
+      "mean_abs_gap_to_target": 1.313,
+      "pct_within_1_of_target": 56.1,
+      "pct_too_hard_(>=target+2)": 3.9,
+      "per_group_pct_too_hard": {
+        "regular": 0.7,
+        "pcos": 1.1,
+        "meno": 9.8
+      }
+    },
+    "shared": {
+      "mean_abs_gap_to_target": 0.977,
+      "pct_within_1_of_target": 71.6,
+      "pct_too_hard_(>=target+2)": 3.7,
+      "per_group_pct_too_hard": {
+        "regular": 0.8,
+        "pcos": 1.8,
+        "meno": 8.6
+      }
+    },
+    "personal": {
+      "mean_abs_gap_to_target": 0.851,
+      "pct_within_1_of_target": 78.9,
+      "pct_too_hard_(>=target+2)": 2.9,
+      "per_group_pct_too_hard": {
+        "regular": 0.3,
+        "pcos": 0.8,
+        "meno": 7.7
+      }
+    }
+  }
+}

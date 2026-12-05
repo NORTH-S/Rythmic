@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+llm/out/
+llm/tools/
+*.gguf
+app/server_log.txt
+app/status.txt
+.DS_Store

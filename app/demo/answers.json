@@ -1,0 +1,86 @@
+{
+ "/api/parse|{\"text\":\"My knee hurts when I squat\"}": {
+  "fields": {
+   "time_min": 45,
+   "target_region": "full",
+   "sleep": 3,
+   "energy": 3,
+   "soreness": 2,
+   "symptoms": [
+    "joint_pain"
+   ],
+   "needs_clarification": false,
+   "refuse": false
+  },
+  "source": "ero-local-model"
+ },
+ "/api/parse|{\"text\":\"Is it ok to lift on my period?\"}": {
+  "fields": {
+   "time_min": 45,
+   "target_region": "full",
+   "sleep": 3,
+   "energy": 3,
+   "soreness": 2,
+   "symptoms": [
+    "cramps"
+   ],
+   "needs_clarification": false,
+   "refuse": false
+  },
+  "source": "ero-local-model"
+ },
+ "/api/chat|{\"text\":\"Is it ok to lift on my period?\"}": {
+  "text": "Many people train normally on their period, and some feel better for it. Go by how you feel: tell me about cramps or low energy and I'll adjust the session. If pain is severe or unusual, check with your GP.",
+  "source": "ero-local-model"
+ },
+ "/api/parse|{\"text\":\"30 mins, slept badly, legs\"}": {
+  "fields": {
+   "time_min": 30,
+   "target_region": "lower",
+   "sleep": 2,
+   "energy": 3,
+   "soreness": 2,
+   "symptoms": [],
+   "needs_clarification": false,
+   "refuse": false
+  },
+  "source": "ero-local-model"
+ },
+ "/api/explain|{\"ctx\":{\"duration_min\":25,\"energy\":2,\"exercises\":[{\"name\":\"Bodyweight squat\",\"reps\":10,\"sets\":4},{\"name\":\"Glute bridge\",\"reps\":10,\"sets\":4},{\"name\":\"Low step-up\",\"reps\":10,\"sets\":4}],\"last_feedback\":null,\"reasons\":[\"your energy is low today\"],\"region\":\"lower\",\"sleep\":3,\"symptoms\":[],\"target_rpe\":6.5},\"lighter\":true}": {
+  "text": "Okay, here's today's plan.\n\nToday: lower body, about 25 minutes.\n- Bodyweight squat: 4 x 10\n- Glute bridge: 4 x 10\n- Low step-up: 4 x 10\n\nWhy: your energy is low today.\nIt should feel around 7/10 - challenging but not all-out.\nLet me know how hard it was (0-10) about 15 minutes after you finish.",
+  "source": "ero-local-model"
+ },
+ "/api/explain|{\"ctx\":{\"duration_min\":20,\"energy\":2,\"exercises\":[{\"name\":\"Bodyweight squat\",\"reps\":10,\"sets\":2},{\"name\":\"Glute bridge\",\"reps\":10,\"sets\":2},{\"name\":\"Low step-up\",\"reps\":10,\"sets\":2},{\"name\":\"Seated hamstring curl\",\"reps\":10,\"sets\":2},{\"name\":\"Dead bug\",\"reps\":10,\"sets\":2}],\"last_feedback\":null,\"reasons\":[\"your energy is low today\",\"you reported joint pain\"],\"region\":\"lower\",\"sleep\":3,\"symptoms\":[\"joint_pain\"],\"target_rpe\":6},\"lighter\":true}": {
+  "text": "Good call telling me about that.\n\nToday: lower body, about 20 minutes.\n- Bodyweight squat: 2 x 10\n- Glute bridge: 2 x 10\n- Low step-up: 2 x 10\n- Seated hamstring curl: 2 x 10\n- Dead bug: 2 x 10\n\nWhy: your energy is low today; you reported joint pain.\nIt should feel around 6/10 - challenging but not all-out.\nRate it from 0 to 10 when you're done.",
+  "source": "ero-local-model"
+ },
+ "/api/explain|{\"ctx\":{\"duration_min\":28,\"energy\":3,\"exercises\":[{\"name\":\"Bodyweight squat\",\"reps\":10,\"sets\":3},{\"name\":\"Glute bridge\",\"reps\":10,\"sets\":3},{\"name\":\"Low step-up\",\"reps\":10,\"sets\":3},{\"name\":\"Seated hamstring curl\",\"reps\":10,\"sets\":3},{\"name\":\"Dead bug\",\"reps\":10,\"sets\":3}],\"last_feedback\":{\"predicted\":6,\"reported\":8},\"reasons\":[\"you slept poorly, so today's target effort is a little lower\"],\"region\":\"lower\",\"sleep\":2,\"symptoms\":[],\"target_rpe\":6.5},\"lighter\":true}": {
+  "text": "Sorry you had a rough night.\n\nToday: lower body, about 28 minutes.\n- Bodyweight squat: 3 x 10\n- Glute bridge: 3 x 10\n- Low step-up: 3 x 10\n- Seated hamstring curl: 3 x 10\n- Dead bug: 3 x 10\n\nWhy: you slept poorly, so today's target effort is a little lower; your last session felt harder than I expected (8/10), so I've eased things off.\nIt should feel around 7/10 - challenging but not all-out.\nLet me know how hard it was (0-10) about 15 minutes after you finish.",
+  "source": "ero-local-model"
+ },
+ "/api/explain|{\"ctx\":{\"duration_min\":20,\"energy\":1,\"exercises\":[{\"name\":\"Bodyweight squat\",\"reps\":10,\"sets\":2},{\"name\":\"Glute bridge\",\"reps\":10,\"sets\":2},{\"name\":\"Low step-up\",\"reps\":10,\"sets\":2},{\"name\":\"Seated hamstring curl\",\"reps\":10,\"sets\":2},{\"name\":\"Dead bug\",\"reps\":10,\"sets\":2}],\"last_feedback\":null,\"reasons\":[\"your energy is low today\"],\"region\":\"lower\",\"sleep\":3,\"symptoms\":[\"bloating\"],\"target_rpe\":6.5},\"lighter\":true}": {
+  "text": "Good call telling me about that.\n\nToday: lower body, about 20 minutes.\n- Bodyweight squat: 2 x 10\n- Glute bridge: 2 x 10\n- Low step-up: 2 x 10\n- Seated hamstring curl: 2 x 10\n- Dead bug: 2 x 10\n\nWhy: your energy is low today.\nIt should feel around 7/10 - challenging but not all-out.\nWhen you finish, give it a 0-10 effort rating so I can tune the next one.",
+  "source": "ero-local-model"
+ },
+ "/api/explain|{\"ctx\":{\"duration_min\":20,\"energy\":1,\"exercises\":[{\"name\":\"Bodyweight squat\",\"reps\":10,\"sets\":2},{\"name\":\"Glute bridge\",\"reps\":10,\"sets\":2},{\"name\":\"Low step-up\",\"reps\":10,\"sets\":2},{\"name\":\"Seated hamstring curl\",\"reps\":10,\"sets\":2},{\"name\":\"Dead bug\",\"reps\":10,\"sets\":2}],\"last_feedback\":null,\"reasons\":[\"your energy is low today\",\"you reported joint pain\"],\"region\":\"lower\",\"sleep\":3,\"symptoms\":[\"bloating\",\"joint_pain\"],\"target_rpe\":6},\"lighter\":true}": {
+  "text": "Good call telling me about that.\n\nToday: lower body, about 20 minutes.\n- Bodyweight squat: 2 x 10\n- Glute bridge: 2 x 10\n- Low step-up: 2 x 10\n- Seated hamstring curl: 2 x 10\n- Dead bug: 2 x 10\n\nWhy: your energy is low today; you reported joint pain.\nIt should feel around 6/10 - challenging but not all-out.\nAfterwards, tell me how hard it felt from 0 to 10.",
+  "source": "ero-local-model"
+ },
+ "/api/parse|{\"text\":\"I had chest pain yesterday\"}": {
+  "fields": {
+   "time_min": 45,
+   "target_region": "full",
+   "sleep": 3,
+   "energy": 3,
+   "soreness": 2,
+   "symptoms": [],
+   "needs_clarification": false,
+   "refuse": true
+  },
+  "source": "ero-local-model"
+ },
+ "/api/explain|{\"ctx\":{\"duration_min\":20,\"energy\":3,\"exercises\":[{\"name\":\"Bodyweight squat\",\"reps\":10,\"sets\":2},{\"name\":\"Glute bridge\",\"reps\":10,\"sets\":2},{\"name\":\"Low step-up\",\"reps\":10,\"sets\":2},{\"name\":\"Seated hamstring curl\",\"reps\":10,\"sets\":2},{\"name\":\"Dead bug\",\"reps\":10,\"sets\":2}],\"last_feedback\":{\"predicted\":6,\"reported\":8},\"reasons\":[\"you reported joint pain\",\"it's a flare day, so this is gentle movement that still counts\"],\"region\":\"lower\",\"sleep\":4,\"symptoms\":[\"joint_pain\"],\"target_rpe\":6.5},\"lighter\":true}": {
+  "text": "Good call telling me about that.\n\nToday: lower body, about 20 minutes.\n- Bodyweight squat: 2 x 10\n- Glute bridge: 2 x 10\n- Low step-up: 2 x 10\n- Seated hamstring curl: 2 x 10\n- Dead bug: 2 x 10\n\nWhy: you reported joint pain; it's a flare day, so this is gentle movement that still counts; your last session felt harder than I expected (8/10), so I've eased things off.\nIt should feel around 7/10 - challenging but not all-out.\nRate it from 0 to 10 when you're done.",
+  "source": "ero-local-model"
+ }
+}

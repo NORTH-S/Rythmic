@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="theme-color" content="#1F1F1F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rythmic">
+<title>Rythmic</title>
+<link rel="apple-touch-icon" href="/*ICON*/">
+<link rel="icon" href="/*ICON*/">
+<link rel="manifest" href="/*MANIFEST*/">
+<style>/*CSS*/</style>
+</head>
+<body>
+<div id="stage">
+  <div id="phone">
+    <section class="screen" id="today"><div class="scroll" id="todayBody"></div></section>
+    <section class="screen" id="coach">
+      <div class="chathead">
+        <div class="row" style="justify-content:space-between">
+          <div><div class="eyebrow">Your coach</div><h1>Ask me anything</h1></div>
+          <span class="pill mint" id="modelPill"><i class="dot"></i>On-device · private</span>
+        </div>
+        <div class="muted" style="margin-top:6px;font-size:12px" id="syncLine"></div>
+      </div>
+      <div id="msgs"></div>
+      <div class="quick" id="quick"></div>
+      <form class="inputbar" id="chatForm" autocomplete="off">
+        <input id="chatIn" placeholder="Tell me how you feel today..." enterkeyhint="send">
+        <button class="send" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      </form>
+    </section>
+    <section class="screen" id="workout"></section>
+    <section class="screen" id="rate"><div class="scroll" id="rateBody"></div></section>
+    <section class="screen dark" id="celebrate"><div class="scroll" id="celebrateBody" style="padding-bottom:30px"></div></section>
+    <section class="screen" id="progress"><div class="scroll" id="progressBody"></div></section>
+    <section class="screen" id="gym"><div class="scroll" id="gymBody"></div></section>
+    <section class="screen" id="nutrition"><div class="scroll" id="nutritionBody"></div></section>
+    <section class="screen" id="league"><div class="scroll" id="leagueBody"></div></section>
+    <section class="screen" id="onboard"><div class="scroll" id="onboardBody" style="padding-bottom:30px"></div></section>
+
+    <nav id="nav">
+      <button class="tab" data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Today</button>
+      <button class="tab" data-tab="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18l6-6 4 3 8-9"/></svg>Progress</button>
+      <button class="tab" data-tab="gym"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>Workout</button>
+      <button class="tab" data-tab="league"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M7 3h10v5a5 5 0 0 1-10 0V3zM12 13v6M8 20h8"/></svg>League</button>
+      <button class="tab" data-tab="nutrition"><span class="tabdot"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="14" r="6.5"/><path d="M11 7.5c0-2 1-3.5 3-4.5"/></svg>Nutrition</button>
+    </nav>
+    <button id="fab" aria-label="Open AI coach"><span class="fabai">AI</span>Ask coach</button>
+    <div class="sheet-bg" id="sheetBg"></div>
+    <div class="sheet" id="sheet"></div>
+    <div class="toast" id="toast"></div>
+  </div>
+  <aside id="side">
+    <h2>Rythmic prototype</h2>
+    <div id="sideInfo">Open this page on your phone to use it as an app.</div>
+  </aside>
+</div>
+<script>/*ENGINE_DATA*/</script>
+<script>/*ENGINE*/</script>
+<script>/*APP*/</script>
+</body>
+</html>

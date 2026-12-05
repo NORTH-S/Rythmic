@@ -1,0 +1,56 @@
+import sys, time
+from playwright.sync_api import sync_playwright
+URL = sys.argv[1]; OUT = sys.argv[2]
+import os; os.makedirs(OUT, exist_ok=True)
+errs = []
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                        user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1")
+    pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: m.type == "error" and errs.append(m.text))
+    pg.on("dialog", lambda d: d.accept())
+    pg.goto(URL); pg.wait_for_timeout(800)
+    shot = lambda n: pg.screenshot(path=f"{OUT}/{n}.png")
+    shot("01_onboard")
+    pg.fill("#oName", "Amira"); pg.click("#oNext"); pg.wait_for_timeout(200); shot("01a_goal")
+    while not pg.locator("#oCyc").count(): pg.click("#oNext"); pg.wait_for_timeout(120)
+    pg.click("#oCyc"); pg.wait_for_timeout(200); shot("01b_onboard_cycle")
+    while not pg.locator("#oGo").count(): pg.click("#oNext"); pg.wait_for_timeout(120)
+    pg.click("#oGo"); pg.wait_for_timeout(500)
+    shot("02_today_empty")
+    pg.click("#tiles"); pg.wait_for_timeout(500); shot("03_checkin")
+    pg.click("#sync"); pg.wait_for_timeout(200)
+    pg.click("[data-tag=calm]"); pg.click("[data-tag=cramps]"); pg.click("[data-tag=walk]"); pg.wait_for_timeout(200)
+    pg.evaluate("document.querySelector('#sheet').scrollTop=520"); pg.wait_for_timeout(200); shot("03b_checkin_tags")
+    pg.click("[data-k=target_region] [data-v=lower]"); pg.click("[data-k=time_min] [data-v='30']")
+    pg.click("#build"); pg.wait_for_timeout(2500); shot("04_coach_plan")
+    pg.fill("#chatIn", "My knee hurts when I squat"); pg.press("#chatIn", "Enter"); pg.wait_for_timeout(2500); shot("05_coach_knee")
+    pg.fill("#chatIn", "what is RPE?"); pg.press("#chatIn", "Enter"); pg.wait_for_timeout(2000); shot("05b_coach_rpe")
+    pg.fill("#chatIn", "I had chest pain yesterday"); pg.press("#chatIn", "Enter"); pg.wait_for_timeout(1500); shot("05c_safety")
+    pg.click(".tab[data-tab=today]"); pg.wait_for_timeout(300); shot("06_today_plan")
+    pg.click("#playBtn"); pg.wait_for_timeout(1200); shot("07_workout")
+    pg.locator("#workout [data-r='1']").click(); pg.wait_for_timeout(200)
+    pg.click("#wnext"); pg.wait_for_timeout(400); shot("08_rest")
+    for _ in range(40):
+        if pg.is_visible("#rateBody") and pg.locator("#rate.on").count(): break
+        pg.click("#wnext"); pg.wait_for_timeout(60)
+    pg.wait_for_timeout(300); shot("09_rate")
+    pg.click("#rateBody [data-v='8']"); pg.click("#rateBody [data-l]>>nth=0"); pg.wait_for_timeout(200); shot("09b_rated")
+    pg.click("#saveRate"); pg.wait_for_timeout(800); shot("10_celebrate")
+    pg.click("#backToday"); pg.wait_for_timeout(300); shot("11_today_done")
+    pg.click(".tab[data-tab=progress]"); pg.wait_for_timeout(300); shot("12_progress")
+    pg.evaluate("document.querySelector('#progressBody').parentElement.scrollTop=0; document.querySelector('#progress .scroll').scrollTop=600"); pg.wait_for_timeout(200); shot("12b_progress_twin")
+    pg.click(".tab[data-tab=league]"); pg.wait_for_timeout(300); shot("13_league")
+    pg.click(".tab[data-tab=gym]"); pg.wait_for_timeout(400); shot("14_gym")
+    pg.click(".seg button[data-v=month]"); pg.wait_for_timeout(300); shot("14b_month")
+    pg.click(".tab[data-tab=nutrition]"); pg.wait_for_timeout(300); shot("14c_nutrition")
+    pg.click(".tab[data-tab=league]"); pg.click("[data-t=private]"); pg.wait_for_timeout(200); pg.fill("#lgName","Girls who lift"); pg.click("#lgMake"); pg.wait_for_timeout(300); shot("14d_private")
+    # second day: settings -> tomorrow -> check in via chat -> twin should adapt
+    pg.click(".tab[data-tab=today]"); pg.click("#gear"); pg.wait_for_timeout(400); shot("15_settings"); pg.click("#sTom"); pg.wait_for_timeout(400)
+    pg.click("#fab"); pg.fill("#chatIn", "30 mins, slept badly, legs"); pg.press("#chatIn", "Enter"); pg.wait_for_timeout(2500); shot("16_day2_plan")
+    # flare day
+    pg.click(".tab[data-tab=today]"); pg.click("#tiles"); pg.wait_for_timeout(300)
+    pg.evaluate("const r=document.querySelector('#pain'); r.value=7; r.dispatchEvent(new Event('change'))"); pg.wait_for_timeout(300); shot("17_flare_sheet")
+    pg.click("#build"); pg.wait_for_timeout(2500); shot("18_flare_plan")
+    b.close()
+print("errors:", errs)

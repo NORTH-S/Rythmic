@@ -1,0 +1,16 @@
+{
+  "base": "Qwen/Qwen2.5-1.5B-Instruct",
+  "epochs": 2,
+  "lr": 0.0002,
+  "rank": 16,
+  "batch": 4,
+  "accum": 4,
+  "max_len": 768,
+  "qlora": false,
+  "eval_loss": 0.08392272144556046,
+  "eval_runtime": 34.0217,
+  "eval_samples_per_second": 10.934,
+  "eval_steps_per_second": 2.734,
+  "epoch": 2.0,
+  "minutes": 47.47966972589493
+}

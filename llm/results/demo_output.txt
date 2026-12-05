@@ -1,0 +1,72 @@
+﻿==============================================================================
+Day 0 | user: I have 30 minutes. I slept poorly but want to train legs.
+parsed (ero-local-model): {'time_min': 30, 'target_region': 'lower', 'sleep': 2, 'energy': 3, 'soreness': 2, 'symptoms': (), 'needs_clarification': False, 'refuse': False}
+[coach message from ero-local-model]
+Sorry you had a rough night.
+
+Today: lower body, about 25 minutes.
+- Bodyweight squat: 4 x 10
+- Glute bridge: 4 x 10
+- Low step-up: 4 x 10
+
+Why: you slept poorly, so today's target effort is a little lower.
+It should feel around 7/10 - challenging but not all-out.
+When you finish, give it a 0-10 effort rating so I can tune the next one.
+[model] predicted 5.8 +/- 1.5; personal state (0.0, 0.89)
+--> she reports RPE 9
+==============================================================================
+Day 2 | user: 45 mins today, upper body please. Slept ok.
+parsed (ero-local-model): {'time_min': 45, 'target_region': 'upper', 'sleep': 4, 'energy': 3, 'soreness': 2, 'symptoms': (), 'needs_clarification': False, 'refuse': False}
+[coach message from ero-local-model]
+Here's your session.
+
+Today: upper body, about 35 minutes.
+- Barbell bench press: 3 x 10
+- One-arm dumbbell row: 3 x 10
+- Dumbbell bench press: 3 x 10
+- Seated cable row: 3 x 10
+- Front plank: 3 x 10
+
+Why: your last session felt harder than I expected (9/10), so I've eased things off.
+It should feel around 7/10 - challenging but not all-out.
+Afterwards, tell me how hard it felt from 0 to 10.
+[model] predicted 6.0 +/- 1.3; personal state (1.2, 0.71)
+--> she reports RPE 8
+==============================================================================
+Day 4 | user: Got an hour, full body. Slept well, feeling strong.
+parsed (ero-local-model): {'time_min': 60, 'target_region': 'full', 'sleep': 4, 'energy': 4, 'soreness': 2, 'symptoms': (), 'needs_clarification': False, 'refuse': False}
+[coach message from ero-local-model]
+Great energy today, let's use it.
+
+Today: full body, about 18 minutes.
+- Bodyweight squat: 2 x 10
+- Incline push-up: 2 x 10
+- Glute bridge: 2 x 10
+- Band pull-apart: 2 x 10
+- Dead bug: 2 x 10
+
+Why: your last session felt harder than I expected (8/10), so I've eased things off.
+It should feel around 7/10 - challenging but not all-out.
+Let me know how hard it was (0-10) about 15 minutes after you finish.
+[model] predicted 6.2 +/- 1.2; personal state (1.81, 0.59)
+--> she reports RPE 7
+==============================================================================
+Day 7 | user: 30 min legs again, slept badly
+parsed (ero-local-model): {'time_min': 30, 'target_region': 'lower', 'sleep': 2, 'energy': 3, 'soreness': 2, 'symptoms': (), 'needs_clarification': False, 'refuse': False}
+[coach message from ero-local-model]
+Thanks for telling me you slept badly.
+
+Today: lower body, about 20 minutes.
+- Bodyweight squat: 2 x 10
+- Glute bridge: 2 x 10
+- Low step-up: 2 x 10
+- Seated hamstring curl: 2 x 10
+- Dead bug: 2 x 10
+
+Why: you slept poorly, so today's target effort is a little lower; your last session felt harder than I expected (7/10), so I've eased things off.
+It should feel around 7/10 - challenging but not all-out.
+When you finish, give it a 0-10 effort rating so I can tune the next one.
+[model] predicted 7.1 +/- 1.2; personal state (2.0, 0.52)
+--> she reports RPE 7
+==============================================================================
+personal state (mean, sd): {'overall_offset': (1.97, 0.46), 'sleep_sensitivity': (-0.07, 0.31), 'symptom_sensitivity': (0.0, 0.39), 'load_sensitivity': (-0.12, 0.21)}
