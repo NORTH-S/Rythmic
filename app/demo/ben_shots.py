@@ -25,7 +25,7 @@ with sync_playwright() as p:
     scroll_to("#msgs", ".plancard", 8); shot("4_Workout_a_Plan_adjusted_for_today")
     pg.click(".tab[data-tab=gym]"); w(400); shot("3_Calendar_b_Day_view_period")
     pg.click(".seg button[data-v=month]"); w(400); shot("3_Calendar_a_Month_view")
-    pg.click(".tab[data-tab=today]"); w(300); pg.click("#playBtn"); w(1000); pg.click("#vplay"); w(1800); shot("4_Workout_b_Player")
+    pg.click(".tab[data-tab=today]"); w(300); pg.click("#playBtn"); w(1200); shot("4_Workout_b_Player")
     for _ in range(60):
         if pg.locator("#rate.on").count(): break
         if pg.locator("#skipRest").is_visible(): pg.click("#skipRest"); w(50)

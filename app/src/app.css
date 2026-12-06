@@ -359,3 +359,11 @@ input[type=range]{width:100%;accent-color:var(--coral)}
 .intens{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px}
 .intens input{width:100%;margin:8px 0 2px}
 .ticks{display:flex;justify-content:space-between;font-size:10.5px;color:var(--grey);font-weight:600}.ticks span.on{color:var(--ink)}
+
+.nums{display:grid;grid-template-columns:repeat(10,1fr);text-align:center;font-size:11px;font-weight:700;color:var(--grey);margin:0 -2px}.nums span.on{color:var(--coral)}
+.nums.lab{font-size:9px;font-weight:600;line-height:1.1;margin-top:2px}.nums.lab span{white-space:nowrap;overflow:visible;display:flex;justify-content:center}
+.vload{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;background:linear-gradient(160deg,#3a3633,#1f1d1c);border-radius:inherit;cursor:pointer}
+.vload b{font-size:14px}.vload small{font-size:11.5px;color:#B8B4AE}
+.vload .spin{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#E8957C;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.stage2.video .tag{z-index:2}.intens input{margin:8px 7px 2px;width:calc(100% - 14px)}

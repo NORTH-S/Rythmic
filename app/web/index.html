@@ -373,6 +373,14 @@ input[type=range]{width:100%;accent-color:var(--coral)}
 .intens{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px}
 .intens input{width:100%;margin:8px 0 2px}
 .ticks{display:flex;justify-content:space-between;font-size:10.5px;color:var(--grey);font-weight:600}.ticks span.on{color:var(--ink)}
+
+.nums{display:grid;grid-template-columns:repeat(10,1fr);text-align:center;font-size:11px;font-weight:700;color:var(--grey);margin:0 -2px}.nums span.on{color:var(--coral)}
+.nums.lab{font-size:9px;font-weight:600;line-height:1.1;margin-top:2px}.nums.lab span{white-space:nowrap;overflow:visible;display:flex;justify-content:center}
+.vload{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;background:linear-gradient(160deg,#3a3633,#1f1d1c);border-radius:inherit;cursor:pointer}
+.vload b{font-size:14px}.vload small{font-size:11.5px;color:#B8B4AE}
+.vload .spin{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#E8957C;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.stage2.video .tag{z-index:2}.intens input{margin:8px 7px 2px;width:calc(100% - 14px)}
 </style>
 </head>
 <body>
@@ -833,7 +841,7 @@ async function planFrom(fields, extra = {}) {
   const [msg, src] = await explainPlan(d);
   S.checkin = { day: dayIdx(), ...fields, pain: fields.pain ?? (fields.symptoms.some(s => s === "joint_pain" || s === "cramps") ? 5 : 1),
     sleepH: fields.sleepH ?? null, flare: !!extra.flare, tags: fields.tags || [] };
-  S.plan = { id: Date.now(), day: dayIdx(), d, msg, src, status: "planned", fields, flare: !!extra.flare, recT: d.target_rpe, lvl: 1 };
+  S.plan = { id: Date.now(), day: dayIdx(), d, msg, src, status: "planned", fields, flare: !!extra.flare, recT: d.target_rpe, lvl: null };
   { const cd = cycleDayOf(dayIdx()); if (cd && cd <= 7 && fields.pain != null) { S.painLog = S.painLog || {}; (S.painLog[cd] = S.painLog[cd] || []).push(fields.pain); } }
   award("checkin", 5); markActive(); save();
   return S.plan;
@@ -1019,14 +1027,13 @@ function planDiff(d) {
   if (Math.abs(base.target_rpe - d.target_rpe) >= 0.25) lines.push(`Target effort ${base.target_rpe} → ${d.target_rpe}`);
   return { lines, base };
 }
-// intensity stops for the slider: easier / recommended (adjusted today) / her usual plan / harder
+// intensity scale 1-10: 7 = her usual plan, each step = 0.5 effort; recommended sits below 7 when today is eased
 function intensityStops(plan) {
   const c = plan.d.checkin, p = engineProfile(), rec = plan.recT ?? plan.d.target_rpe;
   const usual = Engine.targetRpe(p, { ...c, sleep: 3, energy: 3, soreness: 2, symptoms: [] })[0];
-  const st = [{ t: Math.max(4, rec - 1), l: "Easier" }, { t: rec, l: "Recommended" }];
-  if (usual > rec + 0.1) st.push({ t: usual, l: "Usual plan" });
-  st.push({ t: Math.min(9, Math.max(rec, usual) + 1), l: "Harder" });
-  return st;
+  const recL = Math.max(1, Math.min(7, 7 - Math.round((usual - rec) / 0.5)));
+  const t = L => L === recL ? rec : Math.round(Math.max(3, Math.min(9.5, usual + (L - 7) * 0.5)) * 4) / 4;
+  return { recL, t, label: L => L === recL && L !== 7 ? "Recommended" : L === 7 ? (recL === 7 ? "Recommended · usual plan" : "Usual plan") : L < recL ? "Easier" : "Harder" };
 }
 function rechoose(plan, t) {
   const p = engineProfile(), c = plan.d.checkin, cands = Engine.generateCandidates(p, c);
@@ -1048,10 +1055,11 @@ function planCardHtml(plan, live) {
     <div class="adj"><div class="row" style="justify-content:space-between"><b>${diff.lines.length ? "Adjusted from your plan" : "Matches your plan"}</b><span class="muted" style="font-size:11px">Programme: week ${wk} · ${REGION[c.region]} A</span></div>
       ${pp ? `<span class="pill" style="background:${periodBg(pp.v).bg};color:${periodBg(pp.v).fg};margin-top:6px">Period day ${pp.cd} · ${PAINWORD(pp.v)}</span>` : ""}
       ${diff.lines.length ? `<div class="adjl">${diff.lines.map(l => `<span>${esc(l)}</span>`).join("")}</div>` : `<div class="muted" style="font-size:12px;margin-top:4px">You're good to go: no changes needed today.</div>`}</div>
-    ${live ? (() => { const st = intensityStops(plan), v = plan.lvl ?? 1;
-      return `<div class="intens"><div class="row" style="justify-content:space-between"><b style="font-size:13px">Intensity</b><span class="muted" style="font-size:12px">${st[v].l} · target ${st[v].t}/10</span></div>
-      <input type="range" min="0" max="${st.length - 1}" step="1" value="${v}" data-int aria-label="Session intensity">
-      <div class="ticks">${st.map((x, i) => `<span class="${i === v ? "on" : ""}">${x.l}</span>`).join("")}</div></div>`; })() : ""}
+    ${live ? (() => { const st = intensityStops(plan), v = plan.lvl ?? st.recL;
+      return `<div class="intens"><div class="row" style="justify-content:space-between"><b style="font-size:13px">Intensity <span style="color:var(--coral)">${v}</span>/10</b><span class="muted" style="font-size:12px">${st.label(v)} · effort ${st.t(v)}/10</span></div>
+      <input type="range" min="1" max="10" step="1" value="${v}" data-int aria-label="Session intensity 1 to 10">
+      <div class="nums">${[1,2,3,4,5,6,7,8,9,10].map(i => `<span class="${i === v ? "on" : ""}">${i}</span>`).join("")}</div>
+      <div class="nums lab">${[1,2,3,4,5,6,7,8,9,10].map(i => `<span>${i === st.recL ? "Recom&shy;mended" : i === 7 ? "Usual" : ""}</span>`).join("")}</div></div>`; })() : ""}
     <div class="effort">Predicted effort for you <b>${Math.round(d.predicted_rpe)} / 10</b></div>
     <div class="why"><b>Why:</b> ${esc(d.reasons.length ? d.reasons.join("; ") : "you're good to go today; I matched the session to your usual effort")}.${S.lastFb ? ` Last time you rated ${Math.round(S.lastFb[1])} vs my ${Math.round(S.lastFb[0])}.` : ""}</div>
     ${live ? `<div class="actions"><button class="btn ink sm" data-a="start">Start session</button><button class="chip" data-a="shorter">Make it shorter</button><button class="chip" data-a="swap">Swap an exercise</button></div>` :
@@ -1069,7 +1077,7 @@ function renderChat() {
   box.querySelectorAll("[data-a]").forEach(b => b.onclick = () => ({ start: startWorkout, shorter, swap: openSwap })[b.dataset.a]());
   box.querySelectorAll("[data-int]").forEach(r => r.onchange = () => {
     const st = intensityStops(S.plan), i = +r.value; S.plan.recT = S.plan.recT ?? S.plan.d.target_rpe;
-    rechoose(S.plan, st[i].t); S.plan.lvl = i; save(); const y = box.scrollTop; renderChat(); box.scrollTop = y; });
+    rechoose(S.plan, st.t(i)); S.plan.lvl = i; save(); const y = box.scrollTop; renderChat(); box.scrollTop = y; });
   const qs = S.plan && S.plan.day === dayIdx() && S.plan.status === "planned"
     ? ["Start session", "Make it shorter", "My knee hurts when I squat", "What is RPE?"]
     : ["30 mins, slept badly, legs", "45 min upper body, feeling great", "On my period, cramps, 20 min", "What is RPE?"];
@@ -1222,8 +1230,8 @@ function renderWorkout(soft) {
   <div class="wtop2"><button id="wx" aria-label="Exit">${ICON.back}</button><div style="text-align:center"><b>${REGION[S.plan.d.chosen.region]}${S.plan.flare ? " · flare day" : ""}</b><div class="muted" id="wclock">${mm}</div></div><button id="wpause" class="wicon">${W.paused ? "▶" : "❚❚"}</button></div>
   <div class="wscroll">
   <div class="stage2 video" id="vid"><span class="pill dark tag">Form video · Coach Maya</span><span class="pill grey tag" style="left:auto;right:12px">${esc(MUSCLE[e.pattern] || "")}</span>
-    <div id="pose">${poseSvg(e.pattern, 0)}</div>
-    ${W.vidOn ? "" : `<button class="vplay" id="vplay" aria-label="Play form video"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5v14l11-7z" fill="#1F1F1F"/></svg></button>`}
+    <div id="pose" style="${W.vidOn ? "" : "visibility:hidden"}">${poseSvg(e.pattern, 0)}</div>
+    ${W.vidOn ? "" : `<div class="vload" id="vplay" role="button" aria-label="Form video loading"><i class="spin"></i><b>Loading form video…</b><small>${esc(e.name)} · real coach demo</small></div>`}
     <div class="vbar"><i style="width:${W.vidOn ? (W.phase % 45) / 45 * 100 : 0}%"></i></div><span class="vtime">0:${String(W.vidOn ? W.phase % 45 : 0).padStart(2, "0")} / 0:45</span>
     ${W.pbFlash ? `<div class="pbcard pop"><div><span class="newtag">NEW PB</span><b>${W.pbFlash.kg} KG</b><small>${esc(W.pbFlash.name)}</small></div><div style="text-align:right">🏆<small>${W.pbFlash.reps} REPS</small></div></div>` : ""}
     <div class="rest ${W.rest > 0 ? "on" : ""}" id="restbox"><div class="eyebrow mint">Rest</div><div class="big" id="restn">${W.rest}</div><button class="btn ghost sm" id="skipRest" style="color:#fff;border-color:#555">Skip rest</button></div></div>
@@ -1359,19 +1367,22 @@ function renderProgress() {
   PR.ex = Math.min(PR.ex, exList.length - 1);
   const exS = exList[PR.ex], bw = exS.equipment === "bodyweight";
   const today0 = dayIdx(), pts = [];
+  const GROW = i => 1 + 0.6 * (1 - Math.exp(-i / 7));   // newbie gains: fast at first, then levelling off
   const days = []; for (let k = 54; k >= 1; k -= 2.5) days.push(Math.round(today0 - k));
   const realL = (S.lifts || {})[exS.id];   // anchor the demo history to what she actually lifts now
-  const base = bw ? 0 : realL && realL.kg ? realL.kg / (1 + 0.025 * days.length) : (({ dumbbell: 8, barbell: 30, machine: 30, cable: 15 })[exS.equipment] || 20);
+  const base = bw ? 0 : realL && realL.kg ? realL.kg / GROW(days.length) : (({ dumbbell: 8, barbell: 30, machine: 30, cable: 15 })[exS.equipment] || 20);
   days.forEach((di, i) => { const pp = periodPain(di), dip = pp ? pp.v : (i % 7 === 4 ? 0.5 : 0);
-    const reps = bw ? 10 + Math.floor(i / 3) - Math.round(dip * 3) : 8 + (i % 3) - Math.round(dip * 2);
-    const kg = bw ? 0 : Math.round((base * (1 + i * 0.025) - dip * base * 0.12) / 1.25) * 1.25;
+    const reps = bw ? 10 + Math.round(6 * (1 - Math.exp(-i / 7))) - Math.round(dip * 3) : 8 + (i % 3) - Math.round(dip * 2);
+    const kg = bw ? 0 : Math.round((base * GROW(i) - dip * base * 0.12) / 1.25) * 1.25;
     pts.push({ di, kg, reps, eased: dip > 0, score: bw ? reps : kg * (1 + reps / 30) }); });
   const real = (S.lifts || {})[exS.id];
   if (real) pts.push({ di: today0, kg: real.kg || 0, reps: real.reps, eased: false, real: true, score: bw ? real.reps : (real.kg || 0) * (1 + real.reps / 30) });
   const last = pts[pts.length - 1], first = pts[0];
   // expected trend: fitted on normal days only, so the dashed line shows where she'd be without the cycle dips
-  const nrm = pts.filter(p => !p.eased), n = nrm.length, mx = nrm.reduce((a, p) => a + p.di, 0) / n, my = nrm.reduce((a, p) => a + p.score, 0) / n;
-  const slope = nrm.reduce((a, p) => a + (p.di - mx) * (p.score - my), 0) / (nrm.reduce((a, p) => a + (p.di - mx) ** 2, 0) || 1), fit = di => my + slope * (di - mx);
+  // curved fit a + b·(1 − e^(−t/τ)): quick early gains, slower later (least squares on normal days)
+  const TAU = 17.5, f0 = di => 1 - Math.exp(-(di - pts[0].di) / TAU);
+  const nrm = pts.filter(p => !p.eased), n = nrm.length, mx = nrm.reduce((a, p) => a + f0(p.di), 0) / n, my = nrm.reduce((a, p) => a + p.score, 0) / n;
+  const slope = nrm.reduce((a, p) => a + (f0(p.di) - mx) * (p.score - my), 0) / (nrm.reduce((a, p) => a + (f0(p.di) - mx) ** 2, 0) || 1), fit = di => my + slope * (f0(di) - mx);
   const TW = 330, TH = 140, d0 = today0 - 56, kx = di => 30 + (di - d0) / 56 * (TW - 38);
   const lo = Math.min(...pts.map(p => p.score)) * 0.94, hi = Math.max(...pts.map(p => Math.max(p.score, fit(p.di)))) * 1.04, ky = v => TH - 22 - (v - lo) / (hi - lo) * (TH - 32);
   let bands = ""; for (let di = d0; di <= today0; di++) { const pp = periodPain(di); if (pp) bands += `<rect x="${kx(di) - 2.5}" y="4" width="${(TW - 38) / 56 + 0.5}" height="${TH - 26}" fill="${periodBg(pp.v * 0.6).bg}" opacity=".8"/>`; }
@@ -1386,7 +1397,7 @@ function renderProgress() {
       <div class="stat" style="background:var(--mint2)"><b>${last.score >= first.score ? "+" : ""}${Math.round((last.score / first.score - 1) * 100)}%</b><small>in 8 weeks</small></div></div>
     <svg viewBox="0 0 ${TW} ${TH}" width="100%">${bands}
       ${[lo * 1.03, (lo + hi) / 2, hi * 0.97].map(v => `<line x1="28" x2="${TW - 4}" y1="${ky(v)}" y2="${ky(v)}" stroke="#ECE9E5"/><text x="0" y="${ky(v) + 4}" font-size="9" fill="#B8B4AE">${Math.round(v)}</text>`).join("")}
-      <line x1="${kx(first.di)}" y1="${ky(fit(first.di))}" x2="${kx(last.di)}" y2="${ky(fit(last.di))}" stroke="#3FAF8F" stroke-width="2" stroke-dasharray="5 4"/>
+      <polyline points="${Array.from({ length: 41 }, (_, k) => { const di = first.di + (last.di - first.di) * k / 40; return `${kx(di)},${ky(fit(di))}`; }).join(" ")}" fill="none" stroke="#3FAF8F" stroke-width="2" stroke-dasharray="5 4"/>
       <polyline points="${pts.map(p => `${kx(p.di)},${ky(p.score)}`).join(" ")}" fill="none" stroke="#1F1F1F" stroke-width="2"/>
       ${pts.map(p => p.eased ? `<circle cx="${kx(p.di)}" cy="${ky(p.score)}" r="4.5" fill="#fff" stroke="#C0533A" stroke-width="2"/>` : `<circle cx="${kx(p.di)}" cy="${ky(p.score)}" r="4" fill="${p.real ? "#3FAF8F" : "#1F1F1F"}"/>`).join("")}
       <text x="30" y="${TH - 6}" font-size="9" fill="#B8B4AE">8 weeks ago</text><text x="${TW - 4}" y="${TH - 6}" font-size="9" fill="#B8B4AE" text-anchor="end">today</text></svg>
