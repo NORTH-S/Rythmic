@@ -381,6 +381,7 @@ input[type=range]{width:100%;accent-color:var(--coral)}
 .vload .spin{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#E8957C;animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .stage2.video .tag{z-index:2}.intens input{margin:8px 7px 2px;width:calc(100% - 14px)}
+.ev.fun{background:#E5F0FF;border-color:#007AFF;color:#0A4FA8}
 </style>
 </head>
 <body>
@@ -1510,7 +1511,14 @@ function gymWeek(ws) {
   }
   return out;
 }
+// demo tweaks for the user-journey screens (Ben): sessions moved a day later, one dropped before the fun run
+const ymd = di => { const d = dateOf(di); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+const MOVED = { "2026-12-07": "2026-12-08", "2026-12-09": "2026-12-10" }, DROPPED = ["2026-12-26"];
+const FUN = { "2026-12-27": { s: 9, e: 10.5, t: "Fun run · 5K", sub: "Hyde Park, with Lily" } };
 function gymDay(di) {
+  const k = ymd(di);
+  if (MOVED[k] || DROPPED.includes(k)) return false;
+  if (Object.values(MOVED).includes(k)) return true;
   if (!gymWeek(weekStart(di)).has(di)) return false;
   const pp = periodPain(di); if (!pp) return true;
   let n = 0; for (let d = di - pp.cd + 1; d < di; d++) if (gymWeek(weekStart(d)).has(d)) n++;   // earlier sessions this period
@@ -1533,6 +1541,7 @@ function eventsFor(di) {
   if (wd === 6) ev.push({ s: 17, e: 18, t: "Call home", k: "other" });
   const today = dayIdx(), pl = S.plan && S.plan.day === di ? S.plan : null;
   const gymS = wd >= 5 ? 10 : 18.5;
+  if (FUN[ymd(di)]) ev.push({ ...FUN[ymd(di)], k: "fun" });
   const pp = periodPain(di), soft = pp ? " · gentle" : "";
   if (pl) ev.push({ s: gymS, e: gymS + (pl.d.chosen.duration_min + 10) / 60, t: `Gym · ${REGION[pl.d.chosen.region]}${soft}${pl.status === "done" ? " ✓" : ""}`, sub: `${pl.d.chosen.items.length} exercises · effort ~${Math.round(pl.d.predicted_rpe)}/10${pp ? " · matched to lighter pain" : ""}`, k: "gym" });
   else if (di < today && gymDay(di) && !missed(di)) ev.push({ s: gymS, e: gymS + (pp ? 0.5 : 0.75), t: `Gym session${soft} ✓`, sub: pp ? `Period day ${pp.cd} · lighter load` : "", k: "gym" });
@@ -1540,7 +1549,7 @@ function eventsFor(di) {
   return ev.sort((a, b) => a.s - b.s);
 }
 function dots(di) {                                       // one dot per event, in time order (max 4)
-  return `<span class="cdots">${eventsFor(di).slice(0, 4).map(e => `<i style="background:${e.k === "gym" ? "#34C759" : "#FF3B30"}"></i>`).join("")}</span>`; }
+  return `<span class="cdots">${eventsFor(di).slice(0, 4).map(e => `<i style="background:${e.k === "gym" ? "#34C759" : e.k === "fun" ? "#007AFF" : "#FF3B30"}"></i>`).join("")}</span>`; }
 function periodStyle(di, sel) {                            // band behind period days, darker = more pain expected
   const pp = periodPain(di); if (!pp) return "";
   const { bg, fg } = periodBg(pp.v), prev = periodPain(di - 1), next = periodPain(di + 1);
@@ -1578,7 +1587,7 @@ function renderGym() {
   $("gymBody").innerHTML = `
   <div class="calhead"><div><div class="eyebrow">Workout</div><h1>${month} <span>${year}</span></h1></div>
     <div class="seg" style="width:140px"><button data-v="day" class="${CAL.view === "day" ? "on" : ""}">Day</button><button data-v="month" class="${CAL.view === "month" ? "on" : ""}">Month</button></div></div>
-  <div class="legend"><span><i style="background:#34C759"></i>Gym</span><span><i style="background:#FF3B30"></i>Other plans</span><span style="margin-left:auto">Apple Calendar · demo</span></div>
+  <div class="legend"><span><i style="background:#34C759"></i>Gym</span><span><i style="background:#FF3B30"></i>Other plans</span><span><i style="background:#007AFF"></i>Events</span><span style="margin-left:auto">Apple Calendar · demo</span></div>
   ${S.profile.shareCycle && S.profile.periodStart ? `<div class="legend" style="align-items:center"><span>Period</span><span class="pgrad"></span><span>darker = more pain expected</span></div>` : `<div class="legend"><span>Turn on cycle sharing in settings to see your period here</span></div>`}
   ${body}
   ${pl ? `<div class="card"><b class="h">Today: ${REGION[pl.d.chosen.region]}</b>
