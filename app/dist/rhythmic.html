@@ -346,6 +346,16 @@ input[type=range]{width:100%;accent-color:var(--coral)}
 .ebox b{white-space:nowrap}
 .ebox{gap:4px;padding:0 4px}
 .ebox button{width:24px;height:24px;flex:none}
+
+.adj{background:var(--cream);border-radius:14px;padding:10px 12px;margin-top:10px;font-size:13px}
+.adjl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.adjl span{background:#fff;border:1px solid var(--line);border-radius:99px;padding:4px 10px;font-size:12px;font-weight:600}
+.lgchips{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}.lgchips::-webkit-scrollbar{display:none}
+.lgchips button{white-space:nowrap;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;background:#fff;border:1.5px solid var(--line)}
+.lgchips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.feed{background:#fff;border-radius:20px;padding:14px;margin-bottom:10px}
+.feed .top{display:flex;gap:10px;align-items:center}.feed .av{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex:none}
+.feed .stats{display:flex;gap:18px;margin:10px 0;font-size:12px;color:var(--grey)}.feed .stats b{display:block;font-family:var(--head);font-size:17px;color:var(--ink)}
+.feed .acts{display:flex;gap:8px}.feed .acts button{border-radius:99px;padding:6px 12px;background:var(--cream);font-size:13px;font-weight:600}.feed .acts button.on{background:var(--coral3);color:var(--coral4)}
 </style>
 </head>
 <body>
@@ -881,7 +891,8 @@ function openCheckin() {
     const y = $("sheet").scrollTop;
     openSheet(`
     <div class="row" style="justify-content:space-between;margin-bottom:12px"><div><h2 style="font-size:22px">Daily check in</h2><div class="muted">${dateLine()}</div></div><span class="pill butter">+5 XP</span></div>
-    <button class="toggle" id="sync" style="width:100%;text-align:left"><div><b>Sync from watch</b><p>Apple Health · Garmin (demo data in this prototype)</p></div><span class="pill ${f.source === "watch" ? "mint" : "grey"}">${f.source === "watch" ? "Synced" : "Sync"}</span></button>
+    <button class="toggle" id="sync" style="width:100%;text-align:left;margin-bottom:6px"><div><b>⌚ Sync from wearables</b><p>Apple Health · Garmin · Oura: sleep, resting HR (demo data)</p></div><span class="pill ${f.source === "watch" ? "mint" : "grey"}">${f.source === "watch" ? "Synced" : "Sync"}</span></button>
+    <div class="toggle" style="opacity:.75"><div><b>🧪 At-home hormone test</b><p>Link a test kit to add hormone results to your check-ins</p></div><span class="pill butter">Coming soon</span></div>
     <div class="fsec"><div class="field"><label>Sleep last night</label><div class="stepper"><button data-s="-0.5">−</button><b>${f.sleepH}h</b><button data-s="0.5">+</button></div></div>
     <div class="field"><label>Energy</label>${s5("energy", ["Empty", "Low", "OK", "Good", "Great"])}</div>
     <div class="field"><label>Muscle soreness</label>${s5("soreness", ["None", "Mild", "Some", "Sore", "Very"])}</div>
@@ -953,8 +964,24 @@ function renderModelPill() {
   line.innerHTML = `Synced: check-in · Apple Health · Garmin <span style="opacity:.6">(demo)</span> · Model: ${API.llm ? `<b style="color:var(--mint3)">ero-coach ✓</b>` : `<b>offline mode</b>`}`;
 }
 function pushMsg(m) { S.chat.push(m); if (S.chat.length > 80) S.chat = S.chat.slice(-80); save(); renderChat(); }
+function planDiff(d) {
+  // what the programme would prescribe on a neutral day vs what she gets today
+  const c = d.checkin, p = engineProfile();
+  const base = Engine.choose(p, { ...c, sleep: 3, energy: 3, soreness: 2, symptoms: [] }, S.history, S.twin);
+  if (!base) return { lines: [], base: null };
+  const lines = [], a = base.chosen.items, b = d.chosen.items;
+  if (a[0].sets !== b[0].sets) lines.push(`Sets ${a[0].sets} → ${b[0].sets}`);
+  if (a[0].rel_intensity !== b[0].rel_intensity) lines.push(`Load ${["light", "moderate", "heavy"][a[0].rel_intensity <= .6 ? 0 : a[0].rel_intensity <= .7 ? 1 : 2]} → ${["light", "moderate", "heavy"][b[0].rel_intensity <= .6 ? 0 : b[0].rel_intensity <= .7 ? 1 : 2]}`);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const x = a[i] && BY[a[i].exercise_id].name, y = b[i] && BY[b[i].exercise_id].name;
+    if (x && y && x !== y) lines.push(`${x} → ${y}`); else if (x && !y) lines.push(`− ${x}`); else if (!x && y) lines.push(`+ ${y}`);
+  }
+  if (Math.abs(base.target_rpe - d.target_rpe) >= 0.25) lines.push(`Target effort ${base.target_rpe} → ${d.target_rpe}`);
+  return { lines, base };
+}
 function planCardHtml(plan, live) {
   const d = plan.d, c = d.chosen;
+  const diff = planDiff(d), pp = periodPain(d.checkin.date_index), wk = Math.floor(dayIdx() / 7) % 4 + 1;
   const ex = c.items.map(i => `<div class="ex"><b><i class="dot"></i>${esc(BY[i.exercise_id].name)}</b><span>${i.sets} × ${i.reps}</span></div>`).join("");
   const eased = Math.round((1 - d.target_rpe / baseTarget()) * 100);
   return `<div class="plancard fade">
@@ -962,6 +989,9 @@ function planCardHtml(plan, live) {
     <h3>${REGION[c.region]}${eased > 0 ? ", gentle" : ""}</h3>
     <div class="muted">${c.duration_min} min · ${c.items.length} exercises${eased > 0 ? ` · ${eased}% lighter target` : ""}</div>
     ${ex}
+    <div class="adj"><div class="row" style="justify-content:space-between"><b>${diff.lines.length ? "Adjusted from your plan" : "Matches your plan"}</b><span class="muted" style="font-size:11px">Programme: week ${wk} · ${REGION[c.region]} A</span></div>
+      ${pp ? `<span class="pill" style="background:${periodBg(pp.v).bg};color:${periodBg(pp.v).fg};margin-top:6px">Period day ${pp.cd} · ${PAINWORD(pp.v)}</span>` : ""}
+      ${diff.lines.length ? `<div class="adjl">${diff.lines.map(l => `<span>${esc(l)}</span>`).join("")}</div>` : `<div class="muted" style="font-size:12px;margin-top:4px">You're good to go: no changes needed today.</div>`}</div>
     <div class="effort">Predicted effort for you <b>${Math.round(d.predicted_rpe)} / 10</b></div>
     <div class="why"><b>Why:</b> ${esc(d.reasons.length ? d.reasons.join("; ") : "you're good to go today; I matched the session to your usual effort")}.${S.lastFb ? ` Last time you rated ${Math.round(S.lastFb[1])} vs my ${Math.round(S.lastFb[0])}.` : ""}</div>
     ${live ? `<div class="actions"><button class="btn ink sm" data-a="start">Start session</button><button class="chip" data-a="shorter">Make it shorter</button><button class="chip" data-a="swap">Swap an exercise</button></div>` :
@@ -1257,6 +1287,21 @@ function renderProgress() {
       ${sess.map((s, i) => `<circle cx="${x(i)}" cy="${y(s.pred)}" r="4" fill="#fff" stroke="#3FAF8F" stroke-width="2"/>`).join("")}${sess.map((s, i) => `<circle cx="${x(i)}" cy="${y(s.rpe)}" r="5" fill="#1F1F1F" stroke="#fff" stroke-width="2"/>`).join("")}</svg>
       <div class="row" style="gap:14px;font-size:12px;color:var(--grey)"><span><b style="color:var(--ink)">●</b> you rated</span><span style="color:var(--mint3)">- - my prediction ± uncertainty</span></div>`;
   }
+  // ---- strength trend (8-week demo history + her real sessions), with cycle and nutrition context
+  const today0 = dayIdx(), pts = [];
+  const days = []; for (let k = 54; k >= 1; k -= 2.5) days.push(Math.round(today0 - k));
+  days.forEach((di, i) => { const pp = periodPain(di); const trend = 20 + i * 0.5 + (i % 3 === 0 ? 1.25 : 0);
+    pts.push({ di, kg: Math.round((trend - (pp ? 2.5 * pp.v : 0)) / 1.25) * 1.25, eased: !!pp || i % 7 === 4, protein: i % 4 !== 1 }); });
+  const best = Math.max(...Object.values(S.pbs || {}), 0); if (best) pts.push({ di: today0, kg: Math.max(best, pts[pts.length - 1].kg), eased: false, protein: true, real: true });
+  const TW = 330, TH = 150, d0 = today0 - 56, kx = di => 26 + (di - d0) / 56 * (TW - 34), lo = Math.min(...pts.map(p => p.kg)) - 2.5, hi = Math.max(...pts.map(p => p.kg)) + 2.5, ky = v => TH - 30 - (v - lo) / (hi - lo) * (TH - 44);
+  let bands = ""; for (let di = d0; di <= today0; di++) { const pp = periodPain(di); if (pp) bands += `<rect x="${kx(di) - 2.5}" y="6" width="${(TW - 34) / 56 + 0.5}" height="${TH - 36}" fill="${periodBg(pp.v * 0.6).bg}" opacity=".8"/>`; }
+  const trendSvg = `<svg viewBox="0 0 ${TW} ${TH}" width="100%">${bands}
+    ${[lo + 2.5, (lo + hi) / 2, hi - 2.5].map(v => `<line x1="24" x2="${TW - 4}" y1="${ky(v)}" y2="${ky(v)}" stroke="#ECE9E5"/><text x="0" y="${ky(v) + 4}" font-size="9" fill="#B8B4AE">${Math.round(v)}kg</text>`).join("")}
+    <polyline points="${pts.map(p => `${kx(p.di)},${ky(p.kg)}`).join(" ")}" fill="none" stroke="#1F1F1F" stroke-width="2"/>
+    ${pts.map(p => p.eased ? `<circle cx="${kx(p.di)}" cy="${ky(p.kg)}" r="4.5" fill="#fff" stroke="#C0533A" stroke-width="2"/>` : `<circle cx="${kx(p.di)}" cy="${ky(p.kg)}" r="4" fill="${p.real ? "#3FAF8F" : "#1F1F1F"}"/>`).join("")}
+    ${pts.map(p => `<rect x="${kx(p.di) - 3}" y="${TH - 16}" width="6" height="6" rx="1.5" fill="${p.protein ? "#3FAF8F" : "#E3DFD9"}"/>`).join("")}
+    <text x="0" y="${TH - 10}" font-size="9" fill="#B8B4AE">protein</text></svg>`;
+  const gain = pts[pts.length - 1].kg - pts[0].kg, easedN = pts.filter(p => p.eased).length;
   const sens = [["overall_offset", "Sessions feel", "easier", "harder", 1.5], ["sleep_sensitivity", "Effect of poor sleep", "less", "more", 0.6], ["symptom_sensitivity", "Effect of symptoms", "less", "more", 0.6], ["load_sensitivity", "Recent training load", "less", "more", 0.3]];
   $("progressBody").innerHTML = `
   <div class="eyebrow">Progress</div><h1 style="font-size:28px;margin-bottom:14px">Your journey</h1>
@@ -1267,6 +1312,12 @@ function renderProgress() {
     ${quests.map(([t, x, on]) => `<div class="quest"><span class="qc ${on ? "on" : ""}">${on ? ICON.check : ""}</span>${t}<span class="xpv">+${x} XP</span></div>`).join("")}
     <div class="row" style="justify-content:space-between;margin-top:10px;font-size:13px"><b>Weekly goal</b><span class="muted">${Math.min(ws, 3)} of 3 sessions</span></div>
     <div class="bar" style="margin-top:6px"><i style="width:${Math.min(1, ws / 3) * 100}%"></i></div></div>
+  <div class="card"><div class="row" style="justify-content:space-between"><div class="eyebrow">Strength progress</div><span class="muted" style="font-size:12px">last 8 weeks</span></div>
+    <b class="h" style="font-size:16px">Hip thrust, best set</b>
+    <div class="grid3" style="margin:10px 0"><div class="stat" style="background:var(--mint2)"><b>+${gain}kg</b><small>stronger</small></div><div class="stat" style="background:var(--coral3)"><b>${easedN}</b><small>eased days, still counted</small></div><div class="stat" style="background:var(--butter2)"><b>${Math.round(pts.filter(p => p.protein).length / pts.length * 100)}%</b><small>protein goal hit</small></div></div>
+    ${trendSvg}
+    <div class="legend" style="margin:6px 0 0;flex-wrap:wrap;gap:10px"><span><i style="background:#1F1F1F"></i>session</span><span><i style="background:#fff;border:2px solid #C0533A;width:7px;height:7px"></i>plan adjusted</span>${S.profile.shareCycle ? `<span><i style="background:${periodBg(.5).bg}"></i>period</span>` : ""}<span><i style="background:#3FAF8F;border-radius:2px"></i>protein goal</span></div>
+    <div class="muted" style="font-size:11px;margin-top:6px">Dips line up with period and low-energy days, when your plan was eased on purpose. The trend keeps going up. (Demo history plus your real sessions.)</div></div>
   <div class="card"><div class="row" style="justify-content:space-between"><div class="eyebrow mint">Your digital twin</div><span class="pill mint">${confidence()}% confident</span></div>
     <div style="font-size:14px;margin-bottom:8px">How hard I predicted each session vs how it felt. The shaded band shrinks as I learn you.</div>
     ${chart}
@@ -1285,43 +1336,62 @@ const PEERS = [["Jess L", "JL", 1240, "var(--blue)"], ["Priya K", "PK", 960, "va
 function leagueRows() {
   return [...PEERS.map(([n, a, x, c]) => ({ n, a, x, c })), { n: "You", a: (S.profile.name || "Y").slice(0, 2).toUpperCase(), x: S.weeklyXp, c: "var(--ink)", me: true }].sort((a, b) => b.x - a.x);
 }
-let LG = { tab: "public" };
+let LG = { view: "leagues", sel: "public", kudos: {} };
+const FEED = [
+  { n: "Lily W", a: "LW", c: "var(--mint2)", t: "Lower body, steady", min: 34, eff: 7, when: "2h ago", pb: "Hip thrust 40 kg", k: 6 },
+  { n: "Sara H", a: "SH", c: "var(--coral2)", t: "Flare-day mobility", min: 20, eff: 4, when: "5h ago", note: "Showed up on a hard day 💪", k: 9 },
+  { n: "Jess L", a: "JL", c: "var(--blue)", t: "Upper body", min: 45, eff: 8, when: "Yesterday", pb: "Lat pulldown 35 kg", k: 4 },
+  { n: "Zara K", a: "ZK", c: "var(--butter2)", t: "Full body", min: 30, eff: 6, when: "Yesterday", note: "13-day streak 🔥", k: 3 },
+];
 function renderLeague() {
   const d = new Date(now()), left = (7 - ((d.getDay() + 6) % 7)) % 7 || 7;
+  const me = { n: "You", a: (S.profile.name || "Y").slice(0, 2).toUpperCase(), x: S.weeklyXp, c: "var(--ink)", me: true };
   const row = (r, i) => `<div class="lrow ${r.me ? "me" : ""}"><span class="n">${r.pending ? "–" : i + 1}</span><span class="av" style="background:${r.c};color:${r.me ? "#fff" : "var(--ink)"}">${esc(r.a)}</span>${esc(r.n)}${r.pending ? `<span class="pill grey" style="margin-left:6px;padding:2px 8px">invited</span>` : ""}<span class="x">${r.pending ? "" : fmt(r.x) + " XP"}</span></div>`;
   let body;
-  if (LG.tab === "public") {
-    body = `<div class="tiers"><span class="chip" style="background:var(--mint2)">New</span><span class="chip" style="background:var(--butter)">Experienced</span><span class="chip" style="background:var(--blue);outline:2px solid var(--ink)">Athlete</span><span class="chip" style="background:var(--coral2)">Bodybuilder</span></div>
-    <div class="card" style="padding:6px">${leagueRows().map(row).join("")}</div>
-    <div class="buddy"><div class="eyebrow mint">Workout buddy match</div>
-    <div class="row" style="margin:10px 0"><span class="lrow" style="padding:0"><span class="av" style="background:var(--coral2);color:var(--ink);width:44px;height:44px">SH</span></span><div><b class="h" style="font-size:17px">Sara H</b><div style="font-size:12px;color:#B8B4AE">Same gym · similar goals · free at 18:30</div></div></div>
-    <div style="background:#2A2A2A;border-radius:14px;padding:10px 12px;font-size:13px;margin-bottom:12px">Shared plan built around both your days: <b>${S.plan ? REGION[S.plan.d.chosen.region] : "Lower body"}, steady</b></div>
-    <button class="btn mint" id="invite">Invite to train together</button></div>`;
+  if (LG.view === "feed") {
+    const mine = S.sessions.slice(-1).map(x => ({ n: "You", a: me.a, c: "var(--ink)", t: `${REGION[x.region]} session`, min: x.dur, eff: x.rpe, when: "Today", me: true, k: 0 }));
+    body = [...mine, ...FEED].map((f, i) => { const on = !!LG.kudos[f.n + i];
+      return `<div class="feed"><div class="top"><span class="av" style="background:${f.c};color:${f.me ? "#fff" : "var(--ink)"}">${esc(f.a)}</span><div style="flex:1"><b>${esc(f.n)}</b><div class="muted" style="font-size:12px">${f.when}</div></div>${f.pb ? `<span class="pill mint">🏆 PB</span>` : ""}</div>
+        <div style="font-family:var(--head);font-weight:700;font-size:16px;margin-top:10px">${esc(f.t)}</div>
+        <div class="stats"><span>Time<b>${f.min} min</b></span><span>Effort<b>${f.eff}/10</b></span>${f.pb ? `<span>New PB<b>${esc(f.pb)}</b></span>` : ""}</div>
+        ${f.note ? `<div style="font-size:13px;margin-bottom:10px">${esc(f.note)}</div>` : ""}
+        <div class="acts"><button data-k="${esc(f.n + i)}" class="${on ? "on" : ""}">👏 ${f.k + (on ? 1 : 0)}</button><button>💬 Comment</button></div></div>`; }).join("");
   } else {
-    const me = { n: "You", a: (S.profile.name || "Y").slice(0, 2).toUpperCase(), x: S.weeklyXp, c: "var(--ink)", me: true };
-    body = S.privateLeagues.map((L, li) => {
+    const chips = `<div class="lgchips"><button data-s="public" class="${LG.sel === "public" ? "on" : ""}">🏆 Athlete · public</button>${S.privateLeagues.map((L, i) => `<button data-s="${i}" class="${LG.sel === String(i) ? "on" : ""}">🔒 ${esc(L.name)}</button>`).join("")}<button data-s="new" class="${LG.sel === "new" ? "on" : ""}">＋ New league</button></div>`;
+    let inner;
+    if (LG.sel === "public") {
+      inner = `<div class="tiers"><span class="chip" style="background:var(--mint2)">New</span><span class="chip" style="background:var(--butter)">Experienced</span><span class="chip" style="background:var(--blue);outline:2px solid var(--ink)">Athlete</span><span class="chip" style="background:var(--coral2)">Bodybuilder</span></div>
+      <div class="card" style="padding:6px">${leagueRows().map(row).join("")}</div>
+      <div class="buddy"><div class="eyebrow mint">Workout buddy match</div>
+      <div class="row" style="margin:10px 0"><span class="lrow" style="padding:0"><span class="av" style="background:var(--coral2);color:var(--ink);width:44px;height:44px">SH</span></span><div><b class="h" style="font-size:17px">Sara H</b><div style="font-size:12px;color:#B8B4AE">Same gym · similar goals · free at 18:30</div></div></div>
+      <button class="btn mint" id="invite">Invite to train together</button></div>`;
+    } else if (LG.sel === "new") {
+      inner = `<div class="card"><b class="h">Create a private league</b><div class="muted" style="margin:4px 0 10px">Just you and your friends. Invite them with a link.</div>
+        <input class="text-in" id="lgName" placeholder="e.g. Girls who lift" maxlength="30"><button class="btn coral" id="lgMake" style="margin-top:10px">Create league</button></div>`;
+    } else {
+      const L = S.privateLeagues[+LG.sel];
       const rows = [...L.members.filter(m => !m.pending), me].sort((a, b) => b.x - a.x).concat(L.members.filter(m => m.pending));
-      return `<div class="card"><div class="row" style="justify-content:space-between"><div><b class="h" style="font-size:19px">${esc(L.name)}</b><div class="muted">Private · code ${esc(L.code)}</div></div><span class="pill blue">${rows.length} members</span></div>
-        <div style="margin-top:8px">${rows.map(row).join("")}</div>
-        <button class="btn ink sm" data-inv="${li}" style="margin-top:10px">Invite friends</button></div>`;
-    }).join("") + `<div class="card"><b class="h">${S.privateLeagues.length ? "Create another private league" : "Create a private league"}</b>
-      <div class="muted" style="margin:4px 0 10px">Just you and your friends. Invite them with a link.</div>
-      <input class="text-in" id="lgName" placeholder="e.g. Girls who lift" maxlength="30"><button class="btn coral" id="lgMake" style="margin-top:10px">Create league</button></div>`;
+      inner = `<div class="card"><div class="row" style="justify-content:space-between"><div><b class="h" style="font-size:19px">${esc(L.name)}</b><div class="muted">Private · code ${esc(L.code)}</div></div><span class="pill blue">${rows.length} members</span></div>
+        <div style="margin-top:8px">${rows.map(row).join("")}</div><button class="btn ink sm" id="lgInv" style="margin-top:10px">Invite friends</button></div>`;
+    }
+    body = chips + inner;
   }
   $("leagueBody").innerHTML = `
-  <div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:10px"><h1 style="font-size:28px">Weekly league</h1><span class="muted">Ends in ${left} day${left === 1 ? "" : "s"}</span></div>
-  <div class="seg" style="margin-bottom:12px"><button data-t="public" class="${LG.tab === "public" ? "on" : ""}">Public</button><button data-t="private" class="${LG.tab === "private" ? "on" : ""}">Private</button></div>
+  <div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:10px"><h1 style="font-size:28px">${LG.view === "feed" ? "Friends" : "Weekly league"}</h1><span class="muted">${LG.view === "feed" ? "activity" : `Ends in ${left} day${left === 1 ? "" : "s"}`}</span></div>
+  <div class="seg" style="margin-bottom:12px"><button data-v="leagues" class="${LG.view === "leagues" ? "on" : ""}">Leagues</button><button data-v="feed" class="${LG.view === "feed" ? "on" : ""}">Feed</button></div>
   ${body}`;
-  $("leagueBody").querySelectorAll("[data-t]").forEach(b => b.onclick = () => { LG.tab = b.dataset.t; renderLeague(); });
+  $("leagueBody").querySelectorAll(".seg [data-v]").forEach(b => b.onclick = () => { LG.view = b.dataset.v; renderLeague(); });
+  $("leagueBody").querySelectorAll("[data-s]").forEach(b => b.onclick = () => { LG.sel = b.dataset.s; renderLeague(); });
+  $("leagueBody").querySelectorAll(".acts [data-k]").forEach(b => b.onclick = () => { LG.kudos[b.dataset.k] = !LG.kudos[b.dataset.k]; renderLeague(); });
   $("invite") && ($("invite").onclick = () => toast("Invite sent to Sara"));
   $("lgMake") && ($("lgMake").onclick = () => {
     const name = $("lgName").value.trim() || "My private league";
     const code = Math.random().toString(36).slice(2, 7).toUpperCase();
     S.privateLeagues.push({ name, code, members: [{ n: "Lily W", a: "LW", x: Math.round(S.weeklyXp * 0.7), c: "var(--mint2)" }, { n: "Zara K", a: "ZK", x: 0, c: "var(--butter2)", pending: true }] });
-    save(); renderLeague(); toast(`"${name}" created`);
+    LG.sel = String(S.privateLeagues.length - 1); save(); renderLeague(); toast(`"${name}" created`);
   });
-  $("leagueBody").querySelectorAll("[data-inv]").forEach(b => b.onclick = async () => {
-    const L = S.privateLeagues[+b.dataset.inv], text = `Join my private league "${L.name}" on Rythmic! Code: ${L.code}`;
+  $("lgInv") && ($("lgInv").onclick = async () => {
+    const L = S.privateLeagues[+LG.sel], text = `Join my private league "${L.name}" on Rythmic! Code: ${L.code}`;
     try { if (navigator.share) { await navigator.share({ title: "Rythmic league", text }); return; } } catch (e) { return; }
     try { await navigator.clipboard.writeText(text); toast("Invite copied, paste it to your friends"); } catch (e) { toast(`Share code ${L.code} with your friends`); }
   });

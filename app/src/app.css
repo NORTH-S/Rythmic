@@ -332,3 +332,13 @@ input[type=range]{width:100%;accent-color:var(--coral)}
 .ebox b{white-space:nowrap}
 .ebox{gap:4px;padding:0 4px}
 .ebox button{width:24px;height:24px;flex:none}
+
+.adj{background:var(--cream);border-radius:14px;padding:10px 12px;margin-top:10px;font-size:13px}
+.adjl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.adjl span{background:#fff;border:1px solid var(--line);border-radius:99px;padding:4px 10px;font-size:12px;font-weight:600}
+.lgchips{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}.lgchips::-webkit-scrollbar{display:none}
+.lgchips button{white-space:nowrap;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;background:#fff;border:1.5px solid var(--line)}
+.lgchips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.feed{background:#fff;border-radius:20px;padding:14px;margin-bottom:10px}
+.feed .top{display:flex;gap:10px;align-items:center}.feed .av{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex:none}
+.feed .stats{display:flex;gap:18px;margin:10px 0;font-size:12px;color:var(--grey)}.feed .stats b{display:block;font-family:var(--head);font-size:17px;color:var(--ink)}
+.feed .acts{display:flex;gap:8px}.feed .acts button{border-radius:99px;padding:6px 12px;background:var(--cream);font-size:13px;font-weight:600}.feed .acts button.on{background:var(--coral3);color:var(--coral4)}
