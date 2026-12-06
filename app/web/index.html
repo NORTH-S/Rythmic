@@ -1497,6 +1497,31 @@ function renderLeague() {
 let CAL = { view: "day", sel: null };
 const pad2 = n => String(n).padStart(2, "0");
 const hm = h => `${pad2(Math.floor(h))}:${pad2(Math.round((h % 1) * 60))}`;
+// training days: 3 a week (Mon / Wed / Sat). A day with high expected period pain is shifted to the next
+// calmer day that week; at most 2 sessions land inside a period, and those are gentle ones.
+const HIGH_PAIN = 0.5;
+function gymWeek(ws) {
+  const out = new Set();
+  for (const wd of [0, 2, 5]) {
+    let di = ws + wd;
+    for (let k = 0; k < 3 && periodPain(di) && periodPain(di).v > HIGH_PAIN; k++) di++;
+    if (di >= ws + 7 || (periodPain(di) && periodPain(di).v > HIGH_PAIN) || out.has(di)) continue;
+    out.add(di);
+  }
+  return out;
+}
+function gymDay(di) {
+  if (!gymWeek(weekStart(di)).has(di)) return false;
+  const pp = periodPain(di); if (!pp) return true;
+  let n = 0; for (let d = di - pp.cd + 1; d < di; d++) if (gymWeek(weekStart(d)).has(d)) n++;   // earlier sessions this period
+  return n < 2;
+}
+const missed = di => di % 11 === 0;   // demo: the odd skipped session
+function rolling30() {
+  const today = dayIdx(); let done = 0, plan = 0;
+  for (let di = today - 30; di < today; di++) if (gymDay(di)) { plan++; if (!missed(di)) done++; }
+  const pl = S.plan && S.plan.day === today; return [done + (pl && S.plan.status === "done" ? 1 : 0), plan + (pl ? 1 : 0)];
+}
 function eventsFor(di) {
   const d = dateOf(di), wd = (d.getDay() + 6) % 7, ev = [];   // wd: 0 = Monday
   if (wd < 5) ev.push({ s: 9, e: 9.5, t: "Team stand-up", k: "other" });
@@ -1508,9 +1533,10 @@ function eventsFor(di) {
   if (wd === 6) ev.push({ s: 17, e: 18, t: "Call home", k: "other" });
   const today = dayIdx(), pl = S.plan && S.plan.day === di ? S.plan : null;
   const gymS = wd >= 5 ? 10 : 18.5;
-  if (pl) ev.push({ s: gymS, e: gymS + (pl.d.chosen.duration_min + 10) / 60, t: `Gym · ${REGION[pl.d.chosen.region]}${pl.status === "done" ? " ✓" : ""}`, sub: `${pl.d.chosen.items.length} exercises · effort ~${Math.round(pl.d.predicted_rpe)}/10`, k: "gym" });
-  else if (di < today && S.active.includes(di)) ev.push({ s: gymS, e: gymS + 0.75, t: "Gym session ✓", k: "gym" });
-  else if (di >= today && [0, 2, 4, 5].includes(wd)) ev.push({ s: gymS, e: gymS + 0.75, t: "Suggested: gym", sub: "Free slot, gym is quiet", k: "gym", sugg: true });
+  const pp = periodPain(di), soft = pp ? " · gentle" : "";
+  if (pl) ev.push({ s: gymS, e: gymS + (pl.d.chosen.duration_min + 10) / 60, t: `Gym · ${REGION[pl.d.chosen.region]}${soft}${pl.status === "done" ? " ✓" : ""}`, sub: `${pl.d.chosen.items.length} exercises · effort ~${Math.round(pl.d.predicted_rpe)}/10${pp ? " · matched to lighter pain" : ""}`, k: "gym" });
+  else if (di < today && gymDay(di) && !missed(di)) ev.push({ s: gymS, e: gymS + (pp ? 0.5 : 0.75), t: `Gym session${soft} ✓`, sub: pp ? `Period day ${pp.cd} · lighter load` : "", k: "gym" });
+  else if (di > today && gymDay(di)) ev.push({ s: gymS, e: gymS + (pp ? 0.5 : 0.75), t: pp ? "Suggested: gentle session" : "Suggested: gym", sub: pp ? `Period day ${pp.cd} · ${PAINWORD(pp.v)}` : "Free slot, gym is quiet", k: "gym", sugg: true });
   return ev.sort((a, b) => a.s - b.s);
 }
 function dots(di) {                                       // one dot per event, in time order (max 4)
@@ -1543,7 +1569,7 @@ function renderGym() {
     const firstIdx = CAL.sel - (sd.getDate() - 1);
     const cells = Array.from({ length: lead }, () => `<button class="dim"><b>.</b></button>`).join("") +
       Array.from({ length: days }, (_, i) => { const di = firstIdx + i; return `<button data-d="${di}" class="${di === today ? "today" : ""}"${periodStyle(di)}><b>${i + 1}</b>${dots(di)}</button>`; }).join("");
-    const pd = S.plan && S.plan.day === today, roll = [15 + (pd && S.plan.status === "done" ? 1 : 0), 16 + (pd ? 1 : 0)];   // rolling 30-day total (demo history + today)
+    const roll = rolling30();   // rolling 30-day total
     const gymDays = Array.from({ length: days }, (_, i) => firstIdx + i).filter(di => eventsFor(di).some(e => e.k === "gym" && !e.sugg)).length;
     body = `<div class="mgrid">${"MTWTFSS".split("").map(l => `<small>${l}</small>`).join("")}${cells}</div>
       <div class="card row" style="justify-content:space-between"><div><b class="h" style="font-size:22px;color:#1E7B37">${roll[0]}/${roll[1]}</b> <span class="muted">workouts done, last 30 days</span></div><span class="pill mint">on track</span></div>`;
