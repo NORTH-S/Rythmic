@@ -356,6 +356,23 @@ input[type=range]{width:100%;accent-color:var(--coral)}
 .feed .top{display:flex;gap:10px;align-items:center}.feed .av{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex:none}
 .feed .stats{display:flex;gap:18px;margin:10px 0;font-size:12px;color:var(--grey)}.feed .stats b{display:block;font-family:var(--head);font-size:17px;color:var(--ink)}
 .feed .acts{display:flex;gap:8px}.feed .acts button{border-radius:99px;padding:6px 12px;background:var(--cream);font-size:13px;font-weight:600}.feed .acts button.on{background:var(--coral3);color:var(--coral4)}
+
+.ib{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--grey2);color:var(--grey);font:italic 700 12px/1 Georgia,serif;vertical-align:middle;margin-left:4px;flex:none;background:transparent}
+.stat small .ib{width:16px;height:16px;font-size:10px}
+.fchip{padding:7px 13px}
+
+.watch{width:30px;height:36px;border-radius:9px;border:3px solid var(--ink);position:relative;flex:none}.watch::after{content:"";position:absolute;right:-6px;top:9px;width:3px;height:8px;border-radius:2px;background:var(--ink)}
+.plusb{width:34px;height:34px;border-radius:50%;background:var(--cream);border:1.5px solid var(--line);font-size:20px;font-weight:600;flex:none}
+.stage2.video{background:#2A2A2A}
+.stage2.video svg line,.stage2.video svg circle{filter:invert(1)}
+.vplay{position:absolute;inset:0;margin:auto;width:66px;height:66px;border-radius:50%;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.vbar{position:absolute;left:14px;right:70px;bottom:16px;height:4px;border-radius:9px;background:rgba(255,255,255,.25)}.vbar i{display:block;height:100%;border-radius:9px;background:var(--coral)}
+.vtime{position:absolute;right:14px;bottom:9px;font-size:11px;color:#ddd}
+.srch{display:flex;align-items:center;gap:8px;background:var(--cream);border-radius:12px;padding:0 12px;height:40px}.srch input{border:0;background:transparent;outline:none;flex:1;font-size:14px}
+.pdots{display:flex;justify-content:center;gap:8px;margin-top:12px}.pdots button{width:8px;height:8px;border-radius:50%;background:#D9D4CD}.pdots button.on{background:var(--ink);width:22px;border-radius:9px}
+.intens{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px}
+.intens input{width:100%;margin:8px 0 2px}
+.ticks{display:flex;justify-content:space-between;font-size:10.5px;color:var(--grey);font-weight:600}.ticks span.on{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -748,6 +765,28 @@ function weekSessions() {
 }
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2400); }
 
+// small (i) button: explanations live behind it instead of on screen
+const INFO = {
+  flare: ["Flare days", "On a pain 6+ day, check in and I'll swap in gentle moves. They still count toward your streak."],
+  wear: ["Wearables", "Apple Health, Garmin and Oura can fill in your sleep and resting heart rate automatically (demo data in this prototype)."],
+  hormone: ["At-home hormone tests", "Link a test kit to add hormone results to your check-ins. Coming soon."],
+  rate: ["Why rate effort?", "I predicted how hard this would feel. The gap between my prediction and your rating is how your digital twin learns what training feels like for you."],
+  streak: ["Streaks", "Rest days keep your streak alive. Up to two rest days in a row won't break it."],
+  strength: ["Strength progress", "Dips line up with period and low-energy days, when your plan was eased on purpose. The overall trend keeps going up. Demo history plus your real sessions."],
+  twin: ["Your digital twin", "Each dot is how hard a session felt vs what I predicted. The shaded band is my uncertainty: it shrinks as I learn you. Everything I learn stays on this phone."],
+  rewards: ["Partner rewards", "Every 3 workouts unlocks a partner reward, like a Lululemon discount or a free coffee."],
+  reminders: ["Gentle reminders", "One nudge before your free slot in the calendar."],
+  swap: ["Swapping exercises", "Only trainer-reviewed alternatives for the same movement are shown."],
+  water: ["Water", "Tap the tile to add a glass."],
+};
+const ib = k => `<button class="ib" data-info="${k}" aria-label="More info">i</button>`;
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-info]"); if (!b) return;
+  e.stopPropagation(); e.preventDefault();
+  const [t, x] = INFO[b.dataset.info] || ["", ""];
+  openSheet(`<h2 style="font-size:20px;margin-bottom:8px">${esc(t)}</h2><p style="font-size:15px;line-height:1.5;margin:0 0 16px">${esc(x)}</p><button class="btn ink" id="ibOk">Got it</button>`, sh => sh.querySelector("#ibOk").onclick = closeSheet);
+}, true);
+
 // ------------------------------------------------------------------ navigation
 const TABS = ["today", "progress", "gym", "league", "nutrition"];
 let current = "today";
@@ -794,7 +833,7 @@ async function planFrom(fields, extra = {}) {
   const [msg, src] = await explainPlan(d);
   S.checkin = { day: dayIdx(), ...fields, pain: fields.pain ?? (fields.symptoms.some(s => s === "joint_pain" || s === "cramps") ? 5 : 1),
     sleepH: fields.sleepH ?? null, flare: !!extra.flare, tags: fields.tags || [] };
-  S.plan = { id: Date.now(), day: dayIdx(), d, msg, src, status: "planned", fields, flare: !!extra.flare };
+  S.plan = { id: Date.now(), day: dayIdx(), d, msg, src, status: "planned", fields, flare: !!extra.flare, recT: d.target_rpe, lvl: 1 };
   { const cd = cycleDayOf(dayIdx()); if (cd && cd <= 7 && fields.pain != null) { S.painLog = S.painLog || {}; (S.painLog[cd] = S.painLog[cd] || []).push(fields.pain); } }
   award("checkin", 5); markActive(); save();
   return S.plan;
@@ -845,7 +884,7 @@ function renderToday() {
     <button class="play" id="playBtn" aria-label="Start">${plan && plan.status === "done" ? `<svg viewBox="0 0 24 24" fill="none" stroke="#1F1F1F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="fill:none"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>` : ICON.play}</button>
   </div>
   <div class="grid3" style="margin-bottom:12px">
-    <div class="stat"><b>${streakAlive() ? S.streak : 0}</b> <span class="muted">days</span><div class="wk">${dots}</div><small>rest days count</small></div>
+    <div class="stat"><b>${streakAlive() ? S.streak : 0}</b> <span class="muted">days</span><div class="wk">${dots}</div><small>streak ${ib("streak")}</small></div>
     <button class="stat" style="text-align:left" data-go="progress"><b>Lv ${lv.lv}</b><small>${fmt(S.xp)} / ${fmt(lv.to)} XP</small><div class="bar butter" style="margin-top:6px;height:5px"><i style="width:${lv.pct * 100}%"></i></div></button>
     <button class="stat" style="text-align:left" data-go="league"><b>#${rank}</b><small>in league</small><span class="pill blue" style="margin-top:4px;padding:2px 8px;font-size:10px">Athlete</span></button>
   </div>
@@ -855,7 +894,7 @@ function renderToday() {
       <div style="font-size:14px;margin-top:4px;line-height:1.4">${esc(lastAi ? lastAi.text.slice(0, 130) + (lastAi.text.length > 130 ? "…" : "") : "Tell me how you slept and how much time you have, and I'll build today's session around it.")}</div></div></div>
     <div class="row" style="margin-top:12px;gap:8px"><button class="btn ink sm" id="chatBtn">Chat with coach</button>${plan && plan.status !== "done" && plan.d.chosen.duration_min > 20 ? `<button class="btn ghost sm" id="shorterBtn">Make it shorter</button>` : ""}</div>
   </div>
-  <div class="tip" style="margin-bottom:12px"><b>Pain 6+ today?</b> Use check in: flare-day mode swaps in gentle moves that still count toward your streak.</div>`;
+  `;
   $("tiles").onclick = openCheckin;
   $("hCheck") && ($("hCheck").onclick = openCheckin);
   $("gear").onclick = openSettings;
@@ -874,25 +913,26 @@ function closeSheet() { $("sheet").classList.remove("on"); $("sheetBg").classLis
 $("sheetBg").onclick = closeSheet;
 
 const TAGS = {
-  mood: [["calm", "😌", "Calm"], ["happy", "😊", "Happy"], ["energetic", "⚡", "Energetic"], ["irritated", "😤", "Irritated"], ["anxious", "😟", "Anxious"], ["sad", "😔", "Sad"], ["lowenergy", "🪫", "Low energy"]],
-  sym: [["fine", "👍", "Everything is fine"], ["cramps", "🩸", "Cramps"], ["headache", "🤕", "Headache"], ["backache", "🔙", "Backache"], ["joint", "🦵", "Joint pain"], ["fatigue", "😴", "Fatigue"],
-    ["bloating", "🎈", "Bloating"], ["hotflush", "🔥", "Hot flushes"], ["nightsweats", "💦", "Night sweats"], ["insomnia", "🌙", "Insomnia"], ["tender", "💗", "Tender breasts"], ["brainfog", "🌫️", "Brain fog"]],
-  oth: [["travel", "✈️", "Travel"], ["stress", "🌀", "Stress"], ["alcohol", "🍷", "Alcohol"], ["unwell", "🤒", "Feeling unwell"]],
-  act: [["none", "🛋️", "Didn't exercise"], ["walk", "🚶‍♀️", "Walking"], ["run", "🏃‍♀️", "Running"], ["yoga", "🧘‍♀️", "Yoga"], ["cycle", "🚴‍♀️", "Cycling"], ["team", "⚽", "Team sports"]],
+  mood: [["calm", "", "Calm"], ["happy", "", "Happy"], ["energetic", "", "Energetic"], ["irritated", "", "Irritated"], ["anxious", "", "Anxious"], ["sad", "", "Sad"], ["lowenergy", "", "Low energy"]],
+  sym: [["fine", "", "Everything is fine"], ["cramps", "", "Cramps"], ["headache", "", "Headache"], ["backache", "", "Backache"], ["joint", "", "Joint pain"], ["fatigue", "", "Fatigue"],
+    ["bloating", "", "Bloating"], ["hotflush", "", "Hot flushes"], ["nightsweats", "", "Night sweats"], ["insomnia", "", "Insomnia"], ["tender", "", "Tender breasts"], ["brainfog", "", "Brain fog"]],
+  oth: [["travel", "", "Travel"], ["stress", "", "Stress"], ["alcohol", "", "Alcohol"], ["unwell", "", "Feeling unwell"]],
+  act: [["none", "", "Didn't exercise"], ["walk", "", "Walking"], ["run", "", "Running"], ["yoga", "", "Yoga"], ["cycle", "", "Cycling"], ["team", "", "Team sports"]],
 };
 const TAGNAME = Object.fromEntries(Object.values(TAGS).flat().map(([k, e, l]) => [k, l]));
 function openCheckin() {
   const prev = S.checkin && S.checkin.day === dayIdx() ? S.checkin : null;
   const f = { sleepH: prev?.sleepH ?? 7, energy: prev?.energy ?? 3, soreness: prev?.soreness ?? 2, pain: prev?.pain ?? 1,
-    tags: [...(prev?.tags || [])], time_min: prev?.time_min ?? 45, target_region: prev?.target_region ?? "lower", source: "manual" };
+    tags: [...(prev?.tags || [])], time_min: prev?.time_min ?? 45, target_region: prev?.target_region ?? "lower", source: "watch" };
+  if (!prev) f.sleepH = 6.5;                                // pre-filled from the watch
   const s5 = (k, labels) => `<div class="scale5" data-k="${k}">${[1, 2, 3, 4, 5].map(v => `<button class="${f[k] === v ? "on" : ""}" data-v="${v}">${labels[v - 1]}</button>`).join("")}</div>`;
-  const sec = (title, key, cls) => `<div class="fsec"><h4>${title}</h4><div class="fchips">${TAGS[key].map(([k, e, l]) => `<button class="fchip ${cls} ${f.tags.includes(k) ? "on" : ""}" data-tag="${k}"><i>${e}</i>${l}</button>`).join("")}</div></div>`;
+  const sec = (title, key, cls) => `<div class="fsec"><h4>${title}</h4><div class="fchips">${TAGS[key].map(([k, e, l]) => `<button class="fchip ${cls} ${f.tags.includes(k) ? "on" : ""}" data-tag="${k}">${e ? `<i>${e}</i>` : ""}${l}</button>`).join("")}</div></div>`;
   const draw = () => {
     const y = $("sheet").scrollTop;
     openSheet(`
     <div class="row" style="justify-content:space-between;margin-bottom:12px"><div><h2 style="font-size:22px">Daily check in</h2><div class="muted">${dateLine()}</div></div><span class="pill butter">+5 XP</span></div>
-    <button class="toggle" id="sync" style="width:100%;text-align:left;margin-bottom:6px"><div><b>⌚ Sync from wearables</b><p>Apple Health · Garmin · Oura: sleep, resting HR (demo data)</p></div><span class="pill ${f.source === "watch" ? "mint" : "grey"}">${f.source === "watch" ? "Synced" : "Sync"}</span></button>
-    <div class="toggle" style="opacity:.75"><div><b>🧪 At-home hormone test</b><p>Link a test kit to add hormone results to your check-ins</p></div><span class="pill butter">Coming soon</span></div>
+    <div class="toggle" style="margin-bottom:6px"><div class="row" style="gap:10px"><span class="watch"></span><div><b>Synced with ${esc(S.profile.name || "your")}'s Apple Watch</b><small class="muted" style="display:block;font-size:12px">Sleep ${f.sleepH}h · resting HR 61</small></div></div><button class="plusb" id="sync" aria-label="More Apple Watch data">+</button></div>
+    <div class="toggle" style="opacity:.75"><div><b>At-home hormone test ${ib("hormone")}</b></div><span class="pill butter">Coming soon</span></div>
     <div class="fsec"><div class="field"><label>Sleep last night</label><div class="stepper"><button data-s="-0.5">−</button><b>${f.sleepH}h</b><button data-s="0.5">+</button></div></div>
     <div class="field"><label>Energy</label>${s5("energy", ["Empty", "Low", "OK", "Good", "Great"])}</div>
     <div class="field"><label>Muscle soreness</label>${s5("soreness", ["None", "Mild", "Some", "Sore", "Very"])}</div>
@@ -903,7 +943,7 @@ function openCheckin() {
     <div class="fsec"><div class="field"><label>How long can you train today?</label><div class="chips" data-k="time_min">${[20, 30, 45, 60].map(v => `<button class="chip ${f.time_min === v ? "on" : ""}" data-v="${v}">${v} min</button>`).join("")}</div></div>
     <div class="field" style="margin:0"><label>What do you want to train?</label><div class="chips" data-k="target_region">${[["lower", "Legs & glutes"], ["upper", "Upper body"], ["full", "Full body"]].map(([v, l]) => `<button class="chip ${f.target_region === v ? "on" : ""}" data-v="${v}">${l}</button>`).join("")}</div></div></div>
     <button class="btn coral" id="build">Build today's session</button>`, sh => {
-      sh.querySelector("#sync").onclick = () => { f.sleepH = 6.5; f.source = "watch"; draw(); };
+      sh.querySelector("#sync").onclick = () => toast("More Apple Watch data (HRV, steps) coming soon");
       sh.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { f.sleepH = clamp(f.sleepH + +b.dataset.s, 3, 11); draw(); });
       sh.querySelectorAll("[data-k]").forEach(g => g.onclick = e => {
         const b = e.target.closest("button"); if (!b) return; const v = b.dataset.v; f[g.dataset.k] = isNaN(+v) ? v : +v; draw();
@@ -961,7 +1001,7 @@ const FAQ = [
 ];
 function renderModelPill() {
   const line = $("syncLine"); if (!line) return;
-  line.innerHTML = `Synced: check-in · Apple Health · Garmin <span style="opacity:.6">(demo)</span> · Model: ${API.llm ? `<b style="color:var(--mint3)">ero-coach ✓</b>` : `<b>offline mode</b>`}`;
+  line.style.display = "none";
 }
 function pushMsg(m) { S.chat.push(m); if (S.chat.length > 80) S.chat = S.chat.slice(-80); save(); renderChat(); }
 function planDiff(d) {
@@ -979,6 +1019,22 @@ function planDiff(d) {
   if (Math.abs(base.target_rpe - d.target_rpe) >= 0.25) lines.push(`Target effort ${base.target_rpe} → ${d.target_rpe}`);
   return { lines, base };
 }
+// intensity stops for the slider: easier / recommended (adjusted today) / her usual plan / harder
+function intensityStops(plan) {
+  const c = plan.d.checkin, p = engineProfile(), rec = plan.recT ?? plan.d.target_rpe;
+  const usual = Engine.targetRpe(p, { ...c, sleep: 3, energy: 3, soreness: 2, symptoms: [] })[0];
+  const st = [{ t: Math.max(4, rec - 1), l: "Easier" }, { t: rec, l: "Recommended" }];
+  if (usual > rec + 0.1) st.push({ t: usual, l: "Usual plan" });
+  st.push({ t: Math.min(9, Math.max(rec, usual) + 1), l: "Harder" });
+  return st;
+}
+function rechoose(plan, t) {
+  const p = engineProfile(), c = plan.d.checkin, cands = Engine.generateCandidates(p, c);
+  const best = cands.map(cd => { const [mu, sd] = Engine.predict(p, c, cd, S.history, S.twin); const cau = mu + 0.5 * sd;
+    return { cd, mu, sd, s: Math.abs(cau - t) + 0.5 * Math.max(0, cau - t) - 0.01 * Engine.hardSets(cd) }; }).sort((a, b) => a.s - b.s)[0];
+  if (!best) return;
+  Object.assign(plan.d, { chosen: best.cd, target_rpe: t, predicted_rpe: Math.round(best.mu * 100) / 100, predicted_sd: Math.round(best.sd * 100) / 100 });
+}
 function planCardHtml(plan, live) {
   const d = plan.d, c = d.chosen;
   const diff = planDiff(d), pp = periodPain(d.checkin.date_index), wk = Math.floor(dayIdx() / 7) % 4 + 1;
@@ -992,6 +1048,10 @@ function planCardHtml(plan, live) {
     <div class="adj"><div class="row" style="justify-content:space-between"><b>${diff.lines.length ? "Adjusted from your plan" : "Matches your plan"}</b><span class="muted" style="font-size:11px">Programme: week ${wk} · ${REGION[c.region]} A</span></div>
       ${pp ? `<span class="pill" style="background:${periodBg(pp.v).bg};color:${periodBg(pp.v).fg};margin-top:6px">Period day ${pp.cd} · ${PAINWORD(pp.v)}</span>` : ""}
       ${diff.lines.length ? `<div class="adjl">${diff.lines.map(l => `<span>${esc(l)}</span>`).join("")}</div>` : `<div class="muted" style="font-size:12px;margin-top:4px">You're good to go: no changes needed today.</div>`}</div>
+    ${live ? (() => { const st = intensityStops(plan), v = plan.lvl ?? 1;
+      return `<div class="intens"><div class="row" style="justify-content:space-between"><b style="font-size:13px">Intensity</b><span class="muted" style="font-size:12px">${st[v].l} · target ${st[v].t}/10</span></div>
+      <input type="range" min="0" max="${st.length - 1}" step="1" value="${v}" data-int aria-label="Session intensity">
+      <div class="ticks">${st.map((x, i) => `<span class="${i === v ? "on" : ""}">${x.l}</span>`).join("")}</div></div>`; })() : ""}
     <div class="effort">Predicted effort for you <b>${Math.round(d.predicted_rpe)} / 10</b></div>
     <div class="why"><b>Why:</b> ${esc(d.reasons.length ? d.reasons.join("; ") : "you're good to go today; I matched the session to your usual effort")}.${S.lastFb ? ` Last time you rated ${Math.round(S.lastFb[1])} vs my ${Math.round(S.lastFb[0])}.` : ""}</div>
     ${live ? `<div class="actions"><button class="btn ink sm" data-a="start">Start session</button><button class="chip" data-a="shorter">Make it shorter</button><button class="chip" data-a="swap">Swap an exercise</button></div>` :
@@ -1007,6 +1067,9 @@ function renderChat() {
   }).join("") + (busy ? `<div class="typing"><i></i><i></i><i></i></div>` : "");
   box.scrollTop = box.scrollHeight;
   box.querySelectorAll("[data-a]").forEach(b => b.onclick = () => ({ start: startWorkout, shorter, swap: openSwap })[b.dataset.a]());
+  box.querySelectorAll("[data-int]").forEach(r => r.onchange = () => {
+    const st = intensityStops(S.plan), i = +r.value; S.plan.recT = S.plan.recT ?? S.plan.d.target_rpe;
+    rechoose(S.plan, st[i].t); S.plan.lvl = i; save(); const y = box.scrollTop; renderChat(); box.scrollTop = y; });
   const qs = S.plan && S.plan.day === dayIdx() && S.plan.status === "planned"
     ? ["Start session", "Make it shorter", "My knee hurts when I squat", "What is RPE?"]
     : ["30 mins, slept badly, legs", "45 min upper body, feeling great", "On my period, cramps, 20 min", "What is RPE?"];
@@ -1072,7 +1135,7 @@ async function shorter() {
 }
 function openSwap() {
   const pl = S.plan, allowed = Engine.allowedExercises(engineProfile(), pl.d.checkin);
-  openSheet(`<h2 style="font-size:22px;margin-bottom:6px">Swap an exercise</h2><div class="muted" style="margin-bottom:14px">Only trainer-reviewed alternatives for the same movement.</div>
+  openSheet(`<h2 style="font-size:22px;margin-bottom:14px">Swap an exercise ${ib("swap")}</h2>
     ${pl.d.chosen.items.map((it, i) => {
       const e = BY[it.exercise_id]; const alts = Engine.LIB.filter(x => x.pattern === e.pattern && x.id !== e.id && allowed.has(x.id) && !pl.d.chosen.items.some(y => y.exercise_id === x.id));
       return `<div class="card" style="padding:12px"><b>${esc(e.name)}</b><div class="chips" style="margin-top:8px">${alts.length ? alts.map(a => `<button class="chip" data-i="${i}" data-x="${a.id}">${esc(a.name)}</button>`).join("") : `<span class="muted">No alternative for this one</span>`}</div></div>`;
@@ -1158,8 +1221,10 @@ function renderWorkout(soft) {
   $("workout").innerHTML = `
   <div class="wtop2"><button id="wx" aria-label="Exit">${ICON.back}</button><div style="text-align:center"><b>${REGION[S.plan.d.chosen.region]}${S.plan.flare ? " · flare day" : ""}</b><div class="muted" id="wclock">${mm}</div></div><button id="wpause" class="wicon">${W.paused ? "▶" : "❚❚"}</button></div>
   <div class="wscroll">
-  <div class="stage2"><span class="pill grey tag">${esc(MUSCLE[e.pattern] || "")}</span><span class="pill butter tag" style="left:auto;right:12px">Form camera · soon</span>
+  <div class="stage2 video" id="vid"><span class="pill dark tag">Form video · Coach Maya</span><span class="pill grey tag" style="left:auto;right:12px">${esc(MUSCLE[e.pattern] || "")}</span>
     <div id="pose">${poseSvg(e.pattern, 0)}</div>
+    ${W.vidOn ? "" : `<button class="vplay" id="vplay" aria-label="Play form video"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5v14l11-7z" fill="#1F1F1F"/></svg></button>`}
+    <div class="vbar"><i style="width:${W.vidOn ? (W.phase % 45) / 45 * 100 : 0}%"></i></div><span class="vtime">0:${String(W.vidOn ? W.phase % 45 : 0).padStart(2, "0")} / 0:45</span>
     ${W.pbFlash ? `<div class="pbcard pop"><div><span class="newtag">NEW PB</span><b>${W.pbFlash.kg} KG</b><small>${esc(W.pbFlash.name)}</small></div><div style="text-align:right">🏆<small>${W.pbFlash.reps} REPS</small></div></div>` : ""}
     <div class="rest ${W.rest > 0 ? "on" : ""}" id="restbox"><div class="eyebrow mint">Rest</div><div class="big" id="restn">${W.rest}</div><button class="btn ghost sm" id="skipRest" style="color:#fff;border-color:#555">Skip rest</button></div></div>
   <div style="text-align:center;margin-top:14px"><h2 style="font-size:22px">${esc(e.name)}</h2><div class="muted" style="font-weight:600;letter-spacing:.04em">${it.sets} SETS · ${load.toUpperCase()} LOAD</div></div>
@@ -1176,6 +1241,7 @@ function renderWorkout(soft) {
   </div>`;
   $("wx").onclick = () => { if (confirm("Leave the session? Progress on this session won't be saved.")) { clearInterval(W._t); S.plan.status = "planned"; save(); go("today"); } };
   $("wpause").onclick = () => { W.paused = !W.paused; renderWorkout(); };
+  $("vplay") && ($("vplay").onclick = () => { W.vidOn = true; renderWorkout(); });
   $("skipRest").onclick = () => { W.rest = 0; renderWorkout(); };
   $("workout").querySelectorAll("[data-kg]").forEach(b => b.onclick = () => { const st = KG_STEP[e.equipment] || 1; W.kg = Math.max(st, Math.round((W.kg + st * +b.dataset.kg) * 10) / 10); renderWorkout(); });
   $("workout").querySelectorAll("[data-r]").forEach(b => b.onclick = () => { W.reps = clamp(W.reps + +b.dataset.r, 1, 30); renderWorkout(); });
@@ -1207,7 +1273,7 @@ function renderRate() {
     <div class="rpelabel">${R.rpe === null ? "Tap a number. Be honest: there's no right answer." : `<b style="color:var(--ink)">${R.rpe} · ${RPE_LABEL[R.rpe]}</b>`}</div></div>
   <div class="card"><div class="sec-title" style="margin-top:0">Which exercises did you enjoy?</div>
     <div class="chips">${items.map(i => `<button class="chip ${R.liked.includes(i.exercise_id) ? "on" : ""}" data-l="${i.exercise_id}">${esc(BY[i.exercise_id].name)}${R.liked.includes(i.exercise_id) ? " ♥" : ""}</button>`).join("")}</div></div>
-  <div class="coachcard row" style="align-items:flex-start"><div class="ava">AI</div><div style="font-size:14px;line-height:1.4"><b>Your twin updates from this.</b> I predicted about ${Math.round(S.plan.d.predicted_rpe)}/10. The gap between that and your rating is how I learn what training feels like for you.</div></div>
+  <div class="coachcard row" style="align-items:center"><div class="ava">AI</div><div style="font-size:14px;flex:1"><b>I predicted ~${Math.round(S.plan.d.predicted_rpe)}/10</b></div>${ib("rate")}</div>
   <button class="btn ink" id="saveRate" ${R.rpe === null ? 'style="opacity:.4"' : ""}>Save and claim ${S.quests[dayIdx()]?.session ? 5 : 45} XP</button>`;
   $("rateBody").querySelectorAll("[data-v]").forEach(b => b.onclick = () => { R.rpe = +b.dataset.v; renderRate(); });
   $("rateBody").querySelectorAll("[data-l]").forEach(b => b.onclick = () => { const x = b.dataset.l; R.liked = R.liked.includes(x) ? R.liked.filter(y => y !== x) : [...R.liked, x]; renderRate(); });
@@ -1254,7 +1320,7 @@ function renderCelebrate(o) {
   <div class="xpbreak"><span class="pill dark">Workout +${o.xp[0]}</span><span class="pill dark">Rated effort +${o.xp[2]}</span></div>
   <div class="card" style="background:#2A2A2A;color:#fff"><div class="row" style="justify-content:space-between"><b class="h" style="font-size:18px">Lv ${lv.lv} <span style="font-size:12px;color:#B8B4AE;font-weight:500">${lv.name}</span></b><span style="font-size:12px;color:#B8B4AE">${fmt(S.xp)} / ${fmt(lv.to)} XP</span></div>
     <div class="bar butter" style="margin-top:10px;background:#3A3A3A"><i style="width:${lv.pct * 100}%"></i></div></div>
-  <div class="card" style="background:#2A2A2A;color:#fff"><div class="row" style="justify-content:space-between"><div><b class="h" style="font-size:24px;color:var(--coral)">${S.streak}</b> <span>day streak</span><div style="font-size:12px;color:#B8B4AE">Rest days keep your streak alive</div></div><div class="row" style="gap:5px">${dots}</div></div></div>
+  <div class="card" style="background:#2A2A2A;color:#fff"><div class="row" style="justify-content:space-between"><div><b class="h" style="font-size:24px;color:var(--coral)">${S.streak}</b> <span>day streak</span></div><div class="row" style="gap:5px">${dots}</div></div></div>
   ${o.newBadges.map(b => `<div class="badgecard pop"><div class="medal">${b === "Steady Streak" ? "2W" : b.split(" ").map(w => w[0]).join("")}</div><div><div class="eyebrow" style="color:var(--butter)">Badge unlocked</div><b class="h" style="font-size:17px">${esc(b)}</b><div style="font-size:12px;color:#B8B4AE">${BADGES.find(x => x[0] === b)?.[2] || ""}</div></div></div>`).join("")}
   ${o.pbs && o.pbs.length ? `<div class="badgecard pop" style="border-color:var(--mint)"><div class="medal" style="background:var(--mint)">PB</div><div><div class="eyebrow mint">New personal best${o.pbs.length > 1 ? "s" : ""}</div><b class="h" style="font-size:16px">${o.pbs.map(x => esc(x.name) + " " + x.kg + " kg").join(" · ")}</b></div></div>` : ""}
   <div class="learned"><div class="ava">AI</div><div style="font-size:14px;line-height:1.4"><b>Your coach learned something</b><br>${esc(learned)}</div></div>
@@ -1267,9 +1333,10 @@ function renderCelebrate(o) {
 }
 
 // ------------------------------------------------------------------ PROGRESS
-const REWARDS = [["15% off at Lululemon", "Use code in the Lululemon app (partner offer)", "🛍️"], ["Free coffee", "At our partner cafés near campus", "☕"], ["20% off a class pass", "Partner studios: yoga, pilates, spin", "🧘‍♀️"]];
+const REWARDS = [["15% off at Lululemon", "Use code in the Lululemon app (partner offer)", ""], ["Free coffee", "At our partner cafés near campus", ""], ["20% off a class pass", "Partner studios: yoga, pilates, spin", ""]];
 const BADGES = [["First week", "1W", "Seven days with Rythmic"], ["Steady Streak", "2W", "Two weeks of check-ins, rest days included"], ["Twin trained", "TT", "3 rated sessions: your plans are personal now"],
   ["Early bird", "6am", "A session before 9am"], ["Flare-day hero", "FD", "Showed up gently on a hard day"], ["Comeback", "CB", "Back after a break"]];
+let PR = { ex: 0 };
 function renderProgress() {
   const lv = level(S.xp), q = S.quests[dayIdx()] || {}, ws = weekSessions(), sm = Engine.twinSummary(S.twin);
   const today = S.plan && S.plan.day === dayIdx() ? S.plan : null;
@@ -1281,28 +1348,53 @@ function renderProgress() {
     const band = sess.map((s, i) => `${x(i)},${y(Math.min(10, s.pred + s.sd))}`).join(" ") + " " + sess.map((s, i) => `${x(i)},${y(Math.max(0, s.pred - s.sd))}`).reverse().join(" ");
     chart = `<svg viewBox="0 0 ${W} ${H}" width="100%">
       ${[0, 5, 10].map(v => `<line x1="14" x2="${W - 6}" y1="${y(v)}" y2="${y(v)}" stroke="#ECE9E5"/><text x="0" y="${y(v) + 4}" font-size="10" fill="#B8B4AE">${v}</text>`).join("")}
-      <polygon points="${band}" fill="#CDEFE5"/>
+      <polygon points="${band}" fill="#CDEFE5"/><text x="${W - 4}" y="${H - 1}" font-size="9" fill="#B8B4AE" text-anchor="end">sessions →</text>
       <polyline points="${sess.map((s, i) => `${x(i)},${y(s.pred)}`).join(" ")}" fill="none" stroke="#3FAF8F" stroke-width="2" stroke-dasharray="5 4"/>
       <polyline points="${sess.map((s, i) => `${x(i)},${y(s.rpe)}`).join(" ")}" fill="none" stroke="#1F1F1F" stroke-width="2"/>
       ${sess.map((s, i) => `<circle cx="${x(i)}" cy="${y(s.pred)}" r="4" fill="#fff" stroke="#3FAF8F" stroke-width="2"/>`).join("")}${sess.map((s, i) => `<circle cx="${x(i)}" cy="${y(s.rpe)}" r="5" fill="#1F1F1F" stroke="#fff" stroke-width="2"/>`).join("")}</svg>
-      <div class="row" style="gap:14px;font-size:12px;color:var(--grey)"><span><b style="color:var(--ink)">●</b> you rated</span><span style="color:var(--mint3)">- - my prediction ± uncertainty</span></div>`;
+      <div class="row" style="gap:14px;font-size:12px;color:var(--grey)"><span><b style="color:var(--ink)">●</b> effort you felt (0–10)</span><span style="color:var(--mint3)">- - my prediction ± uncertainty</span></div>`;
   }
-  // ---- strength trend (8-week demo history + her real sessions), with cycle and nutrition context
+  // ---- strength progress: combined strength score (estimated 1-rep max from weight AND reps), cycle-aware
+  const exList = [BY.hip_thrust, ...((today && today.d.chosen.items.map(i => BY[i.exercise_id]).filter(x => x.equipment !== "bodyweight" && x.id !== "hip_thrust")) || [BY.goblet_squat, BY.db_rdl])].slice(0, 5);
+  PR.ex = Math.min(PR.ex, exList.length - 1);
+  const exS = exList[PR.ex], bw = exS.equipment === "bodyweight";
   const today0 = dayIdx(), pts = [];
   const days = []; for (let k = 54; k >= 1; k -= 2.5) days.push(Math.round(today0 - k));
-  days.forEach((di, i) => { const pp = periodPain(di); const trend = 20 + i * 0.5 + (i % 3 === 0 ? 1.25 : 0);
-    pts.push({ di, kg: Math.round((trend - (pp ? 2.5 * pp.v : 0)) / 1.25) * 1.25, eased: !!pp || i % 7 === 4, protein: i % 4 !== 1 }); });
-  const best = Math.max(...Object.values(S.pbs || {}), 0); if (best) pts.push({ di: today0, kg: Math.max(best, pts[pts.length - 1].kg), eased: false, protein: true, real: true });
-  const TW = 330, TH = 150, d0 = today0 - 56, kx = di => 26 + (di - d0) / 56 * (TW - 34), lo = Math.min(...pts.map(p => p.kg)) - 2.5, hi = Math.max(...pts.map(p => p.kg)) + 2.5, ky = v => TH - 30 - (v - lo) / (hi - lo) * (TH - 44);
-  let bands = ""; for (let di = d0; di <= today0; di++) { const pp = periodPain(di); if (pp) bands += `<rect x="${kx(di) - 2.5}" y="6" width="${(TW - 34) / 56 + 0.5}" height="${TH - 36}" fill="${periodBg(pp.v * 0.6).bg}" opacity=".8"/>`; }
-  const trendSvg = `<svg viewBox="0 0 ${TW} ${TH}" width="100%">${bands}
-    ${[lo + 2.5, (lo + hi) / 2, hi - 2.5].map(v => `<line x1="24" x2="${TW - 4}" y1="${ky(v)}" y2="${ky(v)}" stroke="#ECE9E5"/><text x="0" y="${ky(v) + 4}" font-size="9" fill="#B8B4AE">${Math.round(v)}kg</text>`).join("")}
-    <polyline points="${pts.map(p => `${kx(p.di)},${ky(p.kg)}`).join(" ")}" fill="none" stroke="#1F1F1F" stroke-width="2"/>
-    ${pts.map(p => p.eased ? `<circle cx="${kx(p.di)}" cy="${ky(p.kg)}" r="4.5" fill="#fff" stroke="#C0533A" stroke-width="2"/>` : `<circle cx="${kx(p.di)}" cy="${ky(p.kg)}" r="4" fill="${p.real ? "#3FAF8F" : "#1F1F1F"}"/>`).join("")}
-    ${pts.map(p => `<rect x="${kx(p.di) - 3}" y="${TH - 16}" width="6" height="6" rx="1.5" fill="${p.protein ? "#3FAF8F" : "#E3DFD9"}"/>`).join("")}
-    <text x="0" y="${TH - 10}" font-size="9" fill="#B8B4AE">protein</text></svg>`;
-  const gain = pts[pts.length - 1].kg - pts[0].kg, easedN = pts.filter(p => p.eased).length;
+  const realL = (S.lifts || {})[exS.id];   // anchor the demo history to what she actually lifts now
+  const base = bw ? 0 : realL && realL.kg ? realL.kg / (1 + 0.025 * days.length) : (({ dumbbell: 8, barbell: 30, machine: 30, cable: 15 })[exS.equipment] || 20);
+  days.forEach((di, i) => { const pp = periodPain(di), dip = pp ? pp.v : (i % 7 === 4 ? 0.5 : 0);
+    const reps = bw ? 10 + Math.floor(i / 3) - Math.round(dip * 3) : 8 + (i % 3) - Math.round(dip * 2);
+    const kg = bw ? 0 : Math.round((base * (1 + i * 0.025) - dip * base * 0.12) / 1.25) * 1.25;
+    pts.push({ di, kg, reps, eased: dip > 0, score: bw ? reps : kg * (1 + reps / 30) }); });
+  const real = (S.lifts || {})[exS.id];
+  if (real) pts.push({ di: today0, kg: real.kg || 0, reps: real.reps, eased: false, real: true, score: bw ? real.reps : (real.kg || 0) * (1 + real.reps / 30) });
+  const last = pts[pts.length - 1], first = pts[0];
+  // expected trend: fitted on normal days only, so the dashed line shows where she'd be without the cycle dips
+  const nrm = pts.filter(p => !p.eased), n = nrm.length, mx = nrm.reduce((a, p) => a + p.di, 0) / n, my = nrm.reduce((a, p) => a + p.score, 0) / n;
+  const slope = nrm.reduce((a, p) => a + (p.di - mx) * (p.score - my), 0) / (nrm.reduce((a, p) => a + (p.di - mx) ** 2, 0) || 1), fit = di => my + slope * (di - mx);
+  const TW = 330, TH = 140, d0 = today0 - 56, kx = di => 30 + (di - d0) / 56 * (TW - 38);
+  const lo = Math.min(...pts.map(p => p.score)) * 0.94, hi = Math.max(...pts.map(p => Math.max(p.score, fit(p.di)))) * 1.04, ky = v => TH - 22 - (v - lo) / (hi - lo) * (TH - 32);
+  let bands = ""; for (let di = d0; di <= today0; di++) { const pp = periodPain(di); if (pp) bands += `<rect x="${kx(di) - 2.5}" y="4" width="${(TW - 38) / 56 + 0.5}" height="${TH - 26}" fill="${periodBg(pp.v * 0.6).bg}" opacity=".8"/>`; }
+  const unit = bw ? "reps" : "kg";
+  const strengthCard = `<div class="card">
+    <div class="srch"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#6B6966" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input placeholder="Search all exercises" aria-label="Search all exercises"></div>
+    <div class="row" style="justify-content:space-between;margin-top:12px"><div class="eyebrow" style="margin:0">Strength progress</div><span class="row" style="gap:6px"><span class="muted" style="font-size:12px">last 8 weeks</span>${ib("strength")}</span></div>
+    <b class="h" style="font-size:18px">${esc(exS.name)}</b>
+    <div class="grid3" style="grid-template-columns:1.3fr 1fr 1fr;margin:10px 0">
+      <div class="stat" style="background:var(--ink);color:#fff"><b>${bw ? last.reps : last.kg}<span style="font-size:13px"> ${bw ? "reps" : "kg"}</span></b>${bw ? "" : `<b style="font-size:16px"> × ${last.reps} reps</b>`}<small style="color:#B8B4AE">last best set</small></div>
+      <div class="stat" style="background:var(--mint2)"><b>${Math.round(last.score)}</b><small>strength score ${bw ? "" : "(est. 1RM kg)"}</small></div>
+      <div class="stat" style="background:var(--mint2)"><b>${last.score >= first.score ? "+" : ""}${Math.round((last.score / first.score - 1) * 100)}%</b><small>in 8 weeks</small></div></div>
+    <svg viewBox="0 0 ${TW} ${TH}" width="100%">${bands}
+      ${[lo * 1.03, (lo + hi) / 2, hi * 0.97].map(v => `<line x1="28" x2="${TW - 4}" y1="${ky(v)}" y2="${ky(v)}" stroke="#ECE9E5"/><text x="0" y="${ky(v) + 4}" font-size="9" fill="#B8B4AE">${Math.round(v)}</text>`).join("")}
+      <line x1="${kx(first.di)}" y1="${ky(fit(first.di))}" x2="${kx(last.di)}" y2="${ky(fit(last.di))}" stroke="#3FAF8F" stroke-width="2" stroke-dasharray="5 4"/>
+      <polyline points="${pts.map(p => `${kx(p.di)},${ky(p.score)}`).join(" ")}" fill="none" stroke="#1F1F1F" stroke-width="2"/>
+      ${pts.map(p => p.eased ? `<circle cx="${kx(p.di)}" cy="${ky(p.score)}" r="4.5" fill="#fff" stroke="#C0533A" stroke-width="2"/>` : `<circle cx="${kx(p.di)}" cy="${ky(p.score)}" r="4" fill="${p.real ? "#3FAF8F" : "#1F1F1F"}"/>`).join("")}
+      <text x="30" y="${TH - 6}" font-size="9" fill="#B8B4AE">8 weeks ago</text><text x="${TW - 4}" y="${TH - 6}" font-size="9" fill="#B8B4AE" text-anchor="end">today</text></svg>
+    <div class="legend" style="margin:6px 0 0;flex-wrap:wrap;gap:10px"><span><i style="background:#1F1F1F"></i>strength score</span><span><i style="background:#fff;border:2px solid #C0533A;width:7px;height:7px"></i>plan eased</span><span><i style="background:#3FAF8F;height:3px;border-radius:0"></i>expected trend</span>${S.profile.shareCycle ? `<span><i style="background:${periodBg(.5).bg}"></i>period</span>` : ""}</div>
+    <div class="pdots">${exList.map((x, i) => `<button data-ex="${i}" class="${i === PR.ex ? "on" : ""}" aria-label="${esc(x.name)}"></button>`).join("")}</div>
+  </div>`;
   const sens = [["overall_offset", "Sessions feel", "easier", "harder", 1.5], ["sleep_sensitivity", "Effect of poor sleep", "less", "more", 0.6], ["symptom_sensitivity", "Effect of symptoms", "less", "more", 0.6], ["load_sensitivity", "Recent training load", "less", "more", 0.3]];
+  setTimeout(() => $("progressBody").querySelectorAll("[data-ex]").forEach(b => b.onclick = () => { PR.ex = +b.dataset.ex; renderProgress(); }), 0);
   $("progressBody").innerHTML = `
   <div class="eyebrow">Progress</div><h1 style="font-size:28px;margin-bottom:14px">Your journey</h1>
   <div class="lvl"><div class="lvring"><small>Lv</small><b>${lv.lv}</b></div><div style="flex:1"><b class="h" style="font-size:19px">${lv.name}</b>
@@ -1312,23 +1404,16 @@ function renderProgress() {
     ${quests.map(([t, x, on]) => `<div class="quest"><span class="qc ${on ? "on" : ""}">${on ? ICON.check : ""}</span>${t}<span class="xpv">+${x} XP</span></div>`).join("")}
     <div class="row" style="justify-content:space-between;margin-top:10px;font-size:13px"><b>Weekly goal</b><span class="muted">${Math.min(ws, 3)} of 3 sessions</span></div>
     <div class="bar" style="margin-top:6px"><i style="width:${Math.min(1, ws / 3) * 100}%"></i></div></div>
-  <div class="card"><div class="row" style="justify-content:space-between"><div class="eyebrow">Strength progress</div><span class="muted" style="font-size:12px">last 8 weeks</span></div>
-    <b class="h" style="font-size:16px">Hip thrust, best set</b>
-    <div class="grid3" style="margin:10px 0"><div class="stat" style="background:var(--mint2)"><b>+${gain}kg</b><small>stronger</small></div><div class="stat" style="background:var(--coral3)"><b>${easedN}</b><small>eased days, still counted</small></div><div class="stat" style="background:var(--butter2)"><b>${Math.round(pts.filter(p => p.protein).length / pts.length * 100)}%</b><small>protein goal hit</small></div></div>
-    ${trendSvg}
-    <div class="legend" style="margin:6px 0 0;flex-wrap:wrap;gap:10px"><span><i style="background:#1F1F1F"></i>session</span><span><i style="background:#fff;border:2px solid #C0533A;width:7px;height:7px"></i>plan adjusted</span>${S.profile.shareCycle ? `<span><i style="background:${periodBg(.5).bg}"></i>period</span>` : ""}<span><i style="background:#3FAF8F;border-radius:2px"></i>protein goal</span></div>
-    <div class="muted" style="font-size:11px;margin-top:6px">Dips line up with period and low-energy days, when your plan was eased on purpose. The trend keeps going up. (Demo history plus your real sessions.)</div></div>
-  <div class="card"><div class="row" style="justify-content:space-between"><div class="eyebrow mint">Your digital twin</div><span class="pill mint">${confidence()}% confident</span></div>
-    <div style="font-size:14px;margin-bottom:8px">How hard I predicted each session vs how it felt. The shaded band shrinks as I learn you.</div>
+  ${strengthCard}
+  <div class="card"><div class="row" style="justify-content:space-between"><div class="eyebrow mint">Your digital twin</div><span class="row" style="gap:6px"><span class="pill mint">${confidence()}% confident</span>${ib("twin")}</span></div>
     ${chart}
     <div class="sec-title" style="margin-top:14px">What I've learned about you</div>
     ${sens.map(([k, l, lo, hi, span]) => { const [m, sd] = sm[k]; const pos = clamp(50 + m / span * 50, 4, 96), w = clamp(sd / span * 50 * 2, 6, 92);
-      return `<div class="sens"><span>${l}<br><small class="muted">${lo} ↔ ${hi}</small></span><div class="scale"><i style="left:${clamp(pos - w / 2, 0, 100 - w)}%;width:${w}%"></i><b style="left:${pos}%"></b></div></div>`; }).join("")}
-    <div class="muted" style="font-size:11px;margin-top:6px">Learned from ${S.twin.n_updates} rated session${S.twin.n_updates === 1 ? "" : "s"} · stays on this phone · model ${S.plan?.d.model_version || "shared-ridge+kalman/v0.1"}</div></div>
+      return `<div class="sens"><span>${l}<br><small class="muted">${lo} ↔ ${hi}</small></span><div class="scale"><i style="left:${clamp(pos - w / 2, 0, 100 - w)}%;width:${w}%"></i><b style="left:${pos}%"></b></div></div>`; }).join("")}</div>
   <div class="card"><div class="row" style="justify-content:space-between"><div class="eyebrow">Badges</div><span class="muted" style="font-size:12px">${S.badges.length} of ${BADGES.length}</span></div>
     <div class="badges" style="margin-top:8px">${BADGES.map(([n, ab], i) => { const on = S.badges.includes(n), col = ["var(--coral2)", "var(--butter)", "var(--mint)", "var(--blue)", "var(--coral3)", "var(--mint2)"][i];
       return `<div class="bdg ${on ? "" : "off"}"><i style="${on ? `background:${col}` : ""}">${on ? ab : "?"}</i>${n}</div>`; }).join("")}</div></div>
-  <div class="tip"><b>Pain 6+ today?</b> Flare-day mode swaps in gentle moves, and it still counts toward your streak.</div>`;
+`;
 }
 
 // ------------------------------------------------------------------ LEAGUE
@@ -1357,7 +1442,7 @@ function renderLeague() {
         ${f.note ? `<div style="font-size:13px;margin-bottom:10px">${esc(f.note)}</div>` : ""}
         <div class="acts"><button data-k="${esc(f.n + i)}" class="${on ? "on" : ""}">👏 ${f.k + (on ? 1 : 0)}</button><button>💬 Comment</button></div></div>`; }).join("");
   } else {
-    const chips = `<div class="lgchips"><button data-s="public" class="${LG.sel === "public" ? "on" : ""}">🏆 Athlete · public</button>${S.privateLeagues.map((L, i) => `<button data-s="${i}" class="${LG.sel === String(i) ? "on" : ""}">🔒 ${esc(L.name)}</button>`).join("")}<button data-s="new" class="${LG.sel === "new" ? "on" : ""}">＋ New league</button></div>`;
+    const chips = `<div class="lgchips"><button data-s="public" class="${LG.sel === "public" ? "on" : ""}">Ethos Gym · local</button>${S.privateLeagues.map((L, i) => `<button data-s="${i}" class="${LG.sel === String(i) ? "on" : ""}">${esc(L.name)}</button>`).join("")}<button data-s="new" class="${LG.sel === "new" ? "on" : ""}">＋ New league</button></div>`;
     let inner;
     if (LG.sel === "public") {
       inner = `<div class="tiers"><span class="chip" style="background:var(--mint2)">New</span><span class="chip" style="background:var(--butter)">Experienced</span><span class="chip" style="background:var(--blue);outline:2px solid var(--ink)">Athlete</span><span class="chip" style="background:var(--coral2)">Bodybuilder</span></div>
@@ -1447,9 +1532,10 @@ function renderGym() {
     const firstIdx = CAL.sel - (sd.getDate() - 1);
     const cells = Array.from({ length: lead }, () => `<button class="dim"><b>.</b></button>`).join("") +
       Array.from({ length: days }, (_, i) => { const di = firstIdx + i; return `<button data-d="${di}" class="${di === today ? "today" : ""}"${periodStyle(di)}><b>${i + 1}</b>${dots(di)}</button>`; }).join("");
+    const pd = S.plan && S.plan.day === today, roll = [15 + (pd && S.plan.status === "done" ? 1 : 0), 16 + (pd ? 1 : 0)];   // rolling 30-day total (demo history + today)
     const gymDays = Array.from({ length: days }, (_, i) => firstIdx + i).filter(di => eventsFor(di).some(e => e.k === "gym" && !e.sugg)).length;
     body = `<div class="mgrid">${"MTWTFSS".split("").map(l => `<small>${l}</small>`).join("")}${cells}</div>
-      <div class="card row" style="justify-content:space-between"><div><b class="h" style="font-size:22px;color:#1E7B37">${gymDays}</b> <span class="muted">gym days this month</span></div><span class="pill mint">on track</span></div>`;
+      <div class="card row" style="justify-content:space-between"><div><b class="h" style="font-size:22px;color:#1E7B37">${roll[0]}/${roll[1]}</b> <span class="muted">workouts done, last 30 days</span></div><span class="pill mint">on track</span></div>`;
   }
   const stations = pl ? pl.d.chosen.items.map(i => BY[i.exercise_id].name) : null;
   $("gymBody").innerHTML = `
@@ -1459,7 +1545,7 @@ function renderGym() {
   ${S.profile.shareCycle && S.profile.periodStart ? `<div class="legend" style="align-items:center"><span>Period</span><span class="pgrad"></span><span>darker = more pain expected</span></div>` : `<div class="legend"><span>Turn on cycle sharing in settings to see your period here</span></div>`}
   ${body}
   ${pl ? `<div class="card"><b class="h">Today: ${REGION[pl.d.chosen.region]}</b>
-    <div class="route" style="margin-top:10px">${stations.map((s, i) => `<span class="pill ${i % 2 ? "butter" : "mint"}">${esc(s)}</span>${i < stations.length - 1 ? "→" : ""}`).join("")}</div>
+    <div class="route" style="margin-top:10px">${stations.map((s, i) => `<span class="pill grey"><b style="color:var(--ink)">${i + 1}</b> ${esc(s)}</span>`).join("")}</div>
     <div class="row" style="gap:8px;margin-top:12px">${pl.status !== "done" ? `<button class="btn coral sm" id="gStart">Start session</button>` : `<span class="pill mint">Done ✓</span>`}<button class="btn ghost sm" id="cal">Add to calendar</button></div></div>`
     : `<button class="btn ink" id="gCheck">Check in to plan today's session</button>`}`;
   $("gymBody").querySelectorAll(".seg button").forEach(b => b.onclick = () => { CAL.view = b.dataset.v; renderGym(); });
@@ -1504,11 +1590,11 @@ function renderNutrition() {
       <div class="insight"><h3>${head}</h3><div class="sub" style="margin-top:6px;color:#B8B4AE;font-size:13px">${sub}</div>
       <div class="row" style="gap:10px;margin-top:10px;font-size:11px;color:#ddd"><span><i class="dot" style="background:#F2D9A8"></i> Carbs</span><span><i class="dot" style="background:#E8957C"></i> Protein</span><span><i class="dot" style="background:#C9DAF2"></i> Fat</span></div></div></div>
   </div>
-  <div class="card"><div class="eyebrow">Today's focus</div><div class="tiles">
+  <div class="card"><div class="row" style="justify-content:space-between"><div class="eyebrow">Today's focus</div>${ib("water")}</div><div class="tiles">
     <button class="tile t-blue" id="water"><small>Water</small><b>${N.water} / 8</b></button>
     <div class="tile t-butter"><small>Protein</small><b>${protein}g</b></div>
     <div class="tile t-coral"><small>Iron</small><b>${iron}%</b></div></div>
-    <div class="muted" style="font-size:11px;margin-top:6px">Tap water to add a glass</div></div>
+</div>
   ${next ? `<div class="card today"><div><div class="eyebrow">Next meal</div><h2>${next}</h2><div class="muted">${MEALS[next][1]}g protein · 15 min${pl ? " · after your workout" : ""}</div></div><button class="play" id="addNext" aria-label="Log meal"><svg viewBox="0 0 24 24" style="fill:none;stroke:#1F1F1F;stroke-width:2.6;stroke-linecap:round"><path d="M12 5v14M5 12h14"/></svg></button></div>` : ""}
   <div class="grid3" style="grid-template-columns:1fr 1.6fr;margin-bottom:12px">
     <div class="stat"><b>${N.streak}</b> <span class="muted">days</span><small>logging streak</small></div>
@@ -1549,25 +1635,25 @@ function openSettings() {
 function showOnboard() {
   const p = S ? { ...S.profile } : { name: "", goal: "strength", goalLabel: "get_stronger", experience: 1, lifeStage: "prefer_not_to_say", shareCycle: false, periodStart: "", cycleLen: 28, equipment: "gym", reminders: true };
   let step = 0; const N = 6;
-  const opts = (key, list) => `<div class="opts">${list.map(([v, ic, l, sub, dis]) => `<button class="opt ${String(p[key]) === String(v) ? "on" : ""} ${dis ? "dis" : ""}" data-o="${key}" data-v="${v}" ${dis ? "disabled" : ""}><span class="oic">${ic}</span><span class="ol">${l}${sub ? `<small>${sub}</small>` : ""}</span><i class="radio"></i></button>`).join("")}</div>`;
+  const opts = (key, list) => `<div class="opts">${list.map(([v, ic, l, sub, dis]) => `<button class="opt ${String(p[key]) === String(v) ? "on" : ""} ${dis ? "dis" : ""}" data-o="${key}" data-v="${v}" ${dis ? "disabled" : ""}>${ic ? `<span class="oic">${ic}</span>` : ""}<span class="ol">${l}${sub ? `<small>${sub}</small>` : ""}</span><i class="radio"></i></button>`).join("")}</div>`;
   const pages = [
     () => `<div class="tagpill">WELCOME</div><h1 class="oq">Hi, I'm your Rythmic coach. What should I call you?</h1>
       <input class="text-in" id="oName" value="${esc(p.name)}" placeholder="Your first name" autocomplete="given-name" style="height:54px;font-size:18px">
-      <p class="muted" style="margin-top:12px">I'll build every session around how you feel that day.</p>`,
+`,
     () => `<div class="tagpill">GOAL</div><h1 class="oq">Now for the fun part! What is your goal?</h1>
-      ${opts("goalLabel", [["get_stronger", "🏋️", "Get stronger"], ["build_muscle", "💪", "Build muscle"], ["get_fit", "❤️", "Get fit"], ["lose_weight", "🔥", "Lose weight"], ["feel_better", "🌸", "Move on hard days too", "Gentle sessions around symptoms"], ["pregnancy", "🤰", "Pregnancy & postpartum", "Coming soon", true]])}`,
+      ${opts("goalLabel", [["get_stronger", "", "Get stronger"], ["endurance", "", "Build endurance"], ["athletic", "", "Increase athletic performance"], ["lose_weight", "", "Lose weight"], ["balanced", "", "Balanced goals"]])}`,
     () => `<div class="tagpill">EXPERIENCE</div><h1 class="oq">How long have you been lifting?</h1>
-      ${opts("experience", [[0, "🌱", "I'm new to this"], [1, "🔁", "6 months – 2 years"], [2, "⚡", "2+ years"]])}`,
+      ${opts("experience", [[0, "", "I'm new to this"], [1, "", "6 months – 2 years"], [2, "", "2+ years"]])}`,
     () => `<div class="tagpill">TRAINING</div><h1 class="oq">Where will you train?</h1>
-      ${opts("equipment", [["gym", "🏢", "Full gym", "Machines, barbells, cables"], ["home", "🏠", "At home", "Dumbbells and bodyweight"]])}`,
+      ${opts("equipment", [["gym", "", "Full gym", "Machines, barbells, cables"], ["home", "", "At home", "Dumbbells and bodyweight"]])}`,
     () => `<div class="tagpill">YOUR CYCLE</div><h1 class="oq">Which best describes your cycle?</h1>
-      ${opts("lifeStage", [["regular_cycle", "🌙", "Regular cycle"], ["irregular_cycle", "🌀", "Irregular / PCOS"], ["perimenopause", "🌤️", "Perimenopause"], ["postmenopause", "☀️", "Postmenopause"], ["prefer_not_to_say", "🤍", "Prefer not to say"]])}
+      ${opts("lifeStage", [["regular_cycle", "", "Regular cycle"], ["irregular_cycle", "", "Irregular / PCOS"], ["perimenopause", "", "Perimenopause"], ["postmenopause", "", "Postmenopause"], ["no_cycle", "", "No cycle"], ["prefer_not_to_say", "", "Prefer not to say"]])}
       <div class="toggle" style="margin-top:12px"><div><b>Share cycle data</b></div><button class="sw ${p.shareCycle ? "on" : ""}" id="oCyc"></button></div>
       ${p.shareCycle ? `<div class="card"><div class="field"><label>First day of your last period</label><input type="date" class="text-in" id="oPer" value="${esc(p.periodStart)}"></div>
-        <div class="field" style="margin:0"><label>Usual cycle length</label><div class="stepper"><button data-c="-1">−</button><b>${p.cycleLen}d</b><button data-c="1">+</button></div></div></div>` : ""}`,
+        <div class="field" style="margin:0"><label>Usual cycle length</label><div class="row" style="gap:12px"><div class="stepper" style="${p.lenUnknown ? "opacity:.35;pointer-events:none" : ""}"><button data-c="-1">−</button><b>${p.cycleLen}d</b><button data-c="1">+</button></div><button class="chip ${p.lenUnknown ? "on" : ""}" id="oLenU">I don't know</button></div></div></div>` : ""}`,
     () => `<div class="tagpill">ALMOST THERE</div><h1 class="oq">Last thing, ${esc(p.name || "you")}!</h1>
-      <div class="toggle"><div><b>Gentle reminders</b><p>One nudge before your free slot</p></div><button class="sw ${p.reminders ? "on" : ""}" id="oRem"></button></div>
-      <div class="card" style="background:var(--butter2)"><div class="eyebrow" style="color:#8a6420">Partner rewards</div><b class="h" style="font-size:15px">Stay consistent, unlock perks</b><div class="muted">Every 3 workouts unlocks a partner reward, like a Lululemon discount or a free coffee.</div></div>
+      <div class="toggle"><div><b>Gentle reminders ${ib("reminders")}</b></div><button class="sw ${p.reminders ? "on" : ""}" id="oRem"></button></div>
+      <div class="card row" style="background:var(--butter2);justify-content:space-between"><div><div class="eyebrow" style="color:#8a6420">Partner rewards</div><b class="h" style="font-size:15px">Stay consistent, unlock perks</b></div>${ib("rewards")}</div>
       <p class="muted" style="font-size:11px;text-align:center;margin-top:12px">Prototype by The Coalition · Imperial DE4-ERO. Not medical advice.</p>`,
   ];
   const draw = () => {
@@ -1579,12 +1665,13 @@ function showOnboard() {
     const nm = $("oName"); if (nm) { nm.oninput = () => p.name = nm.value; nm.onkeydown = e => { if (e.key === "Enter") { step++; draw(); } }; }
     $("onboardBody").querySelectorAll("[data-o]").forEach(b => b.onclick = () => {
       const k = b.dataset.o, v = b.dataset.v; p[k] = isNaN(+v) ? v : +v;
-      if (k === "goalLabel") p.goal = ({ get_stronger: "strength", build_muscle: "hypertrophy" })[v] || "general";
+      if (k === "goalLabel") p.goal = ({ get_stronger: "strength", athletic: "strength" })[v] || "general";
       draw();
     });
     $("oCyc") && ($("oCyc").onclick = () => { p.shareCycle = !p.shareCycle; if (p.shareCycle && !p.periodStart) { const d = new Date(Date.now() - 20 * DAY); p.periodStart = d.toISOString().slice(0, 10); } draw(); });
     $("oRem") && ($("oRem").onclick = () => { p.reminders = !p.reminders; draw(); });
     $("oPer") && ($("oPer").onchange = e => p.periodStart = e.target.value);
+    $("oLenU") && ($("oLenU").onclick = () => { p.lenUnknown = !p.lenUnknown; draw(); });
     $("onboardBody").querySelectorAll("[data-c]").forEach(b => b.onclick = () => { p.cycleLen = clamp(p.cycleLen + +b.dataset.c, 21, 40); draw(); });
     $("oBack").onclick = () => { if (step) { step--; draw(); } else if (S) go("today"); };
     $("oNext") && ($("oNext").onclick = () => { step++; draw(); $("onboard").querySelector(".scroll").scrollTop = 0; });
